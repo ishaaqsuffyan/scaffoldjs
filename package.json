@@ -1,0 +1,68 @@
+{
+  "name": "scaffoldjs",
+  "version": "0.1.0",
+  "description": "An easy-to-learn discord.js bot handler: commands, buttons, menus, forms and events, one file each.",
+  "keywords": [
+    "discord",
+    "discord.js",
+    "bot",
+    "handler",
+    "framework",
+    "cli",
+    "scaffold",
+    "typescript"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "scaffoldjs": "./dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./erlc": {
+      "types": "./dist/erlc/index.d.ts",
+      "import": "./dist/erlc/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit && tsc -p templates/tsconfig.json",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "commander": "^15.1.0",
+    "picocolors": "^1.1.1"
+  },
+  "peerDependencies": {
+    "@erlcjs/core": "^2.1.0",
+    "discord.js": "^14.28.0"
+  },
+  "peerDependenciesMeta": {
+    "@erlcjs/core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@erlcjs/core": "^2.1.0",
+    "@erlcjs/map": "^2.1.0",
+    "@erlcjs/presets": "^2.1.0",
+    "@types/node": "^22.10.0",
+    "discord.js": "^14.28.1",
+    "tsx": "^4.23.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,34 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { afterAll, expect, it } from 'vitest';
+import { loadFolder } from '../src/loader.js';
+
+// Every example in the README that starts with a file name must typecheck and load.
+const root = join(import.meta.dirname, '..');
+const dir = mkdtempSync(join(import.meta.dirname, '.tmp-readme-'));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+it('README examples work', async () => {
+  const examples = [...readFileSync(join(root, 'README.md'), 'utf8').matchAll(/```js\n\/\/ (src\/\S+)\n([\s\S]*?)```/g)];
+  expect(examples.length).toBeGreaterThan(12);
+  for (const [, file, code] of examples) {
+    mkdirSync(dirname(join(dir, file!)), { recursive: true });
+    writeFileSync(join(dir, file!), code!);
+  }
+  writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
+    extends: '../../tsconfig.json',
+    compilerOptions: { allowJs: true, checkJs: true, declaration: false, paths: { scaffoldjs: ['../../src/index.ts'], 'scaffoldjs/erlc': ['../../src/erlc/index.ts'] } },
+    include: ['src'],
+    exclude: [],
+  }));
+  execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', dir], { stdio: 'pipe', encoding: 'utf8' });
+
+  // Load them against the source instead of the built package.
+  for (const [, file, code] of examples) {
+    const depth = '../'.repeat(file!.split('/').length + 1);
+    writeFileSync(join(dir, file!), code!.replace("'scaffoldjs/erlc'", `'${depth}src/erlc/index.js'`).replace("'scaffoldjs'", `'${depth}src/index.js'`));
+  }
+  const found = await loadFolder(join(dir, 'src'));
+  expect([...found.commands.keys()].sort()).toEqual(['coin', 'fruit', 'greet', 'hello', 'roll', 'slap']);
+}, 60_000);

@@ -1,4 +1,5 @@
 import type { PermissionsString } from 'discord.js';
+import type { CooldownRule } from '../cooldowns.js';
 import { durationOrThrow } from '../duration.js';
 import { SetupError } from '../errors.js';
 
@@ -16,13 +17,24 @@ export abstract class Definition {
   }
 }
 
+export interface CooldownOptions {
+  /** Who shares the cooldown. Normally each 'user' has their own. */
+  per?: CooldownRule['per'];
+  /** How often it can be used before the wait starts. Normally 1. */
+  uses?: number;
+  /** Keep it when the bot restarts. Good for long ones, like a daily reward. */
+  save?: boolean;
+}
+
 /** Rules about who can use something. Shared by commands, buttons, menus and forms. */
 export abstract class UsableDefinition extends Definition {
   readonly userPermissions: PermissionsString[] = [];
   readonly botPermissions: PermissionsString[] = [];
   readonly requiredRoles: string[] = [];
   ownerOnly = false;
-  cooldown = 0;
+  allowDMs = false;
+  premium?: string;
+  cooldown?: CooldownRule;
 
   /** The user needs all of these permissions, like 'BanMembers'. */
   setUserPermissions(...permissions: PermissionsString[]): this {
@@ -48,10 +60,30 @@ export abstract class UsableDefinition extends Definition {
     return this;
   }
 
-  /** How long each user waits before using this again, like '5s' or '1h'. */
-  setCooldown(duration: string): this {
-    this.cooldown = durationOrThrow(duration, `${this.kind} "${this.name}" cooldown`);
+  /** Only for people or servers that bought this. Takes the SKU ID from the developer portal. */
+  setPremium(skuId: string): this {
+    this.premium = skuId;
     return this;
+  }
+
+  /** How long to wait before using this again, like '5s' or '1h'. */
+  setCooldown(duration: string, options: CooldownOptions = {}): this {
+    const uses = options.uses ?? 1;
+    if (!Number.isInteger(uses) || uses < 1) throw new SetupError(`${this.kind} "${this.name}": cooldown uses must be 1 or more.`);
+    this.cooldown = { ms: durationOrThrow(duration, `${this.kind} "${this.name}" cooldown`), per: options.per ?? 'user', uses, save: options.save ?? false };
+    return this;
+  }
+
+  override validate(): void {
+    super.validate();
+    this.checkDMs();
+  }
+
+  /** Permissions and roles only exist in servers. */
+  protected checkDMs(): void {
+    if (this.allowDMs && (this.userPermissions.length || this.botPermissions.length || this.requiredRoles.length)) {
+      throw new SetupError(`${this.kind} "${this.name}" works in DMs, where permissions and roles don't exist. Remove those rules or setAllowDMs().`);
+    }
   }
 }
 

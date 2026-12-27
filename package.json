@@ -26,6 +26,10 @@
       "types": "./dist/erlc/index.d.ts",
       "import": "./dist/erlc/index.js"
     },
+    "./voice": {
+      "types": "./dist/voice/index.d.ts",
+      "import": "./dist/voice/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -33,7 +37,7 @@
     "templates"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
@@ -47,20 +51,27 @@
     "picocolors": "^1.1.1"
   },
   "peerDependencies": {
+    "@discordjs/voice": "^0.19.0",
     "@erlcjs/core": "^2.1.0",
     "discord.js": "^14.28.0"
   },
   "peerDependenciesMeta": {
+    "@discordjs/voice": {
+      "optional": true
+    },
     "@erlcjs/core": {
       "optional": true
     }
   },
   "devDependencies": {
+    "@discordjs/voice": "^0.19.2",
     "@erlcjs/core": "^2.1.0",
     "@erlcjs/map": "^2.1.0",
     "@erlcjs/presets": "^2.1.0",
     "@types/node": "^22.10.0",
     "discord.js": "^14.28.1",
+    "ffmpeg-static": "^5.3.0",
+    "opusscript": "^0.0.8",
     "tsx": "^4.23.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

@@ -25,7 +25,7 @@ program
 program
   .command('add [kind] [name]')
   .description('add a file to your bot')
-  .addHelpText('after', `\nKinds: ${[...Object.keys(KINDS), 'erlc'].join(', ')}\n\n  scaffoldjs add command moderation/ban\n  scaffoldjs add event guildMemberAdd\n  scaffoldjs add erlc`)
+  .addHelpText('after', `\nKinds: ${[...Object.keys(KINDS), 'erlc', 'voice'].join(', ')}\n\n  scaffoldjs add command moderation/ban\n  scaffoldjs add event guildMemberAdd\n  scaffoldjs add task backup\n  scaffoldjs add erlc`)
   .action((kind, name) => add(kind, name));
 
 program.command('doctor').description("find out why your bot doesn't work").action(doctor);

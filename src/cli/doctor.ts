@@ -1,6 +1,6 @@
 import { intro, log, outro } from '@clack/prompts';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { checkToken, inviteUrl, isDiscordId, portalUrl } from './discordApi.js';
@@ -17,7 +17,7 @@ export async function doctor(): Promise<void> {
   intro('Checking your bot');
 
   const [major, minor] = process.versions.node.split('.').map(Number) as [number, number];
-  if (major < 22 || (major === 22 && minor < 12)) bad(`Node ${process.versions.node} is too old. Install version 22.12 or newer from https://nodejs.org`);
+  if (major < 22 || (major === 22 && minor < 13)) bad(`Node ${process.versions.node} is too old. Install version 22.13 or newer from https://nodejs.org`);
   else log.success(`Node ${process.versions.node}`);
 
   const envPath = join(root, '.env');
@@ -51,6 +51,13 @@ export async function doctor(): Promise<void> {
       if (/['"]GuildMembers['"]/.test(code) && !bot.intents.GuildMembers) bad(`Turn on "Server Members Intent": ${portalUrl(bot.id)}`);
       if (/^\s*prefix:|['"]MessageContent['"]/m.test(code) && !bot.intents.MessageContent) bad(`Turn on "Message Content Intent": ${portalUrl(bot.id)}`);
     }
+  }
+  const packages = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies ?? {};
+  if (packages['ffmpeg-static']) {
+    // The package is only a downloader, so check that the real program is there.
+    const folder = join(root, 'node_modules', 'ffmpeg-static');
+    if (!existsSync(folder) || !readdirSync(folder).some((file) => /^ffmpeg(\.exe)?$/.test(file))) bad('ffmpeg was not downloaded, so voice stays silent. Run: npm rebuild ffmpeg-static');
+    if (code && !code.includes('GuildVoiceStates')) bad(`Voice needs 'GuildVoiceStates' in the intents in src/index.${lang}.`);
   }
   if (existsSync(join(root, 'src', `erlc.${lang}`)) && !env.ERLC_SERVER_KEY) bad('ERLC_SERVER_KEY is empty in .env, so ER:LC is off.');
 

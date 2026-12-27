@@ -40,6 +40,7 @@ const rawMessage = (content: string, author = USER) => ({
 
 export function fakeDiscord() {
   const requests: Request[] = [];
+  let lastMessage = '';
   let failNext: { status: number; code: number; message: string } | undefined;
 
   const makeRequest = async (url: string, init: any) => {
@@ -53,6 +54,12 @@ export function fakeDiscord() {
       failNext = undefined;
       return Response.json(error, { status });
     }
+    if (/^\/interactions\/.*callback$/.test(path) && url.includes('with_response=true')) {
+      const message = rawMessage(body.data.content, BOT);
+      lastMessage = message.id;
+      return Response.json({ interaction: { id: '1', type: 2 }, resource: { type: 4, message } });
+    }
+    if (/^\/webhooks\//.test(path) && init.method !== 'DELETE') return Response.json({ ...rawMessage(body?.content ?? '', BOT), id: lastMessage || newId() });
     const user = path.match(/^\/users\/(\d+)$/);
     if (user) return Response.json(rawUser(user[1]!, 'someone'));
     const member = path.match(/^\/guilds\/\d+\/members\/(\d+)$/);
@@ -84,7 +91,7 @@ export function fakeDiscord() {
   }
 
   /** Sends an interaction to the client, as if someone clicked or typed. */
-  function interact(client: Client, type: number, data: object, extra: { user?: string; permissions?: string; botPermissions?: string; roles?: string[]; dm?: boolean } = {}) {
+  function interact(client: Client, type: number, data: object, extra: { user?: string; permissions?: string; botPermissions?: string; roles?: string[]; dm?: boolean; messageId?: string } = {}) {
     const user = extra.user ?? USER;
     const person = extra.dm
       ? { user: rawUser(user, 'ishy') }
@@ -95,12 +102,13 @@ export function fakeDiscord() {
       app_permissions: extra.botPermissions ?? allPermissions, entitlements: [], authorizing_integration_owners: {}, context: 0,
       attachment_size_limit: 1e7,
       ...person,
-      ...(type === 3 ? { message: rawMessage('a message', BOT) } : {}),
+      ...(type === 3 ? { message: { ...rawMessage('a message', BOT), ...(extra.messageId && { id: extra.messageId }) } } : {}),
     });
   }
 
   return {
     requests,
+    lastMessageId: () => lastMessage,
     clientOptions,
     fill,
     fail: (status: number, code: number, message: string) => (failNext = { status, code, message }),

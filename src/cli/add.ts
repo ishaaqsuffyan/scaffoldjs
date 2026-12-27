@@ -2,7 +2,7 @@ import { log, select, text } from '@clack/prompts';
 import { Events } from 'discord.js';
 import { join } from 'node:path';
 import { addErlc, askErlc, ERLC_DEFAULTS } from './erlcSetup.js';
-import { findProject, packageManager, writeNew } from './project.js';
+import { addVoicePackages, findProject, packageManager, writeNew } from './project.js';
 import { EVENT_ARGS, KINDS, snippet, type Kind } from './snippets.js';
 import { ask, CliError } from './ui.js';
 
@@ -10,23 +10,30 @@ import { ask, CliError } from './ui.js';
 export async function add(kindGiven: string | undefined, nameGiven: string | undefined): Promise<void> {
   const project = findProject();
   const canAsk = process.stdin.isTTY;
-  if (kindGiven && kindGiven !== 'erlc' && !(kindGiven in KINDS)) {
-    throw new CliError(`You can add: ${[...Object.keys(KINDS), 'erlc'].join(', ')}.`);
+  if (kindGiven && kindGiven !== 'erlc' && kindGiven !== 'voice' && !(kindGiven in KINDS)) {
+    throw new CliError(`You can add: ${[...Object.keys(KINDS), 'erlc', 'voice'].join(', ')}.`);
   }
   if (!canAsk && !kindGiven) throw new CliError('Say what to add, like: scaffoldjs add command hello');
 
   const kind =
-    (kindGiven as Kind | 'erlc' | undefined) ??
+    (kindGiven as Kind | 'erlc' | 'voice' | undefined) ??
     (await ask(
-      select<Kind | 'erlc'>({
+      select<Kind | 'erlc' | 'voice'>({
         message: 'What do you want to add?',
         options: [
           ...Object.entries(KINDS).map(([value, { label, hint }]) => ({ value: value as Kind, label, hint })),
           { value: 'erlc', label: 'ER:LC', hint: 'control your ER:LC server' },
+          { value: 'voice', label: 'Voice', hint: 'play sound in voice channels' },
         ],
       }),
     ));
 
+  if (kind === 'voice') {
+    addVoicePackages(project.root);
+    log.success("Added what voice needs, and a sounds folder. Now you can use: import { joinVoice } from 'scaffoldjs/voice'");
+    log.info(`Add 'GuildVoiceStates' to intents in src/index.${project.lang}, then run: ${packageManager()} install`);
+    return;
+  }
   if (kind === 'erlc') {
     const { files, indexDone } = addErlc(project, canAsk ? await askErlc() : ERLC_DEFAULTS);
     log.success(`Made:\n${files.map((file) => `  ${file}`).join('\n')}`);
@@ -35,6 +42,7 @@ export async function add(kindGiven: string | undefined, nameGiven: string | und
     return;
   }
 
+  if (kind === 'help') nameGiven ??= 'help';
   if (!nameGiven && !canAsk) throw new CliError(`Give it a name, like: scaffoldjs add ${kind} hello`);
   const path =
     nameGiven ??

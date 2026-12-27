@@ -1,6 +1,9 @@
 import type { ClientEvents, GatewayIntentsString } from 'discord.js';
 import { Definition } from './definition.js';
 
+/** Discord sends only IDs for old messages people react to. These events get the whole thing first. */
+export const FETCH_FIRST: ReadonlySet<string> = new Set(['messageReactionAdd', 'messageReactionRemove']);
+
 export class BotEvent<Name extends keyof ClientEvents = keyof ClientEvents> extends Definition {
   readonly kind = 'event';
   once = false;

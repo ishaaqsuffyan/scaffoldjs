@@ -1,5 +1,5 @@
-import type { Message } from 'discord.js';
-import type { Param } from './builders/params.js';
+import { ChannelType, type Message } from 'discord.js';
+import { choiceName, choiceValue, type Param } from './builders/params.js';
 import { UserError } from './errors.js';
 
 /** Splits text into words. "Quoted text" counts as one word. */
@@ -20,7 +20,9 @@ export async function readPrefixArgs(message: Message<true>, text: string, param
       continue;
     }
     const raw = param.rest ? text.slice(word.start).trim() : word.text;
-    const value = await readValue(message, raw, param);
+    // People may type the name of a choice as well as its value.
+    const picked = param.choices?.find((choice) => choiceName(choice).toLowerCase() === raw.toLowerCase());
+    const value = picked !== undefined ? choiceValue(picked) : await readValue(message, raw, param);
     if (value === undefined) throw new UserError(`\`${param.name}\` should be ${EXPECTED[param.type]}. Use it like this: \`${usage}\``);
     checkLimits(param, value);
     args[param.name] = value;
@@ -37,6 +39,7 @@ const EXPECTED: Record<Param['type'], string> = {
   member: 'a @mention or user ID of someone in this server',
   role: 'a role @mention, ID or exact name',
   channel: 'a #channel or channel ID',
+  mentionable: 'a @mention or ID of a user or role',
   attachment: 'a file',
 };
 
@@ -54,15 +57,20 @@ async function readValue(message: Message<true>, text: string, param: Param): Pr
     case 'user': return id ? message.client.users.fetch(id).catch(() => undefined) : undefined;
     case 'member': return id ? message.guild.members.fetch(id).catch(() => undefined) : undefined;
     case 'role': return message.guild.roles.cache.find((role) => role.id === id || role.name.toLowerCase() === text.toLowerCase());
-    case 'channel': return id ? message.guild.channels.cache.get(id) : undefined;
+    case 'channel': {
+      const channel = id ? message.guild.channels.cache.get(id) : undefined;
+      if (channel && param.channelTypes && !param.channelTypes.some((type) => ChannelType[type] === channel.type)) return undefined;
+      return channel;
+    }
+    case 'mentionable': return (id && message.guild.roles.cache.get(id)) || readValue(message, text, { ...param, type: 'member' });
     default: return undefined;
   }
 }
 
 /** Discord checks choices, min and max for slash commands. For prefix commands we do it. */
 function checkLimits(param: Param, value: unknown): void {
-  if (param.choices && !param.choices.includes(value as string)) {
-    throw new UserError(`\`${param.name}\` must be one of: ${param.choices.map((c) => `\`${c}\``).join(', ')}.`);
+  if (param.choices && !param.choices.some((choice) => choiceValue(choice) === value)) {
+    throw new UserError(`\`${param.name}\` must be one of: ${param.choices.map((c) => `\`${choiceName(c)}\``).join(', ')}.`);
   }
   const size = typeof value === 'string' ? value.length : typeof value === 'number' ? value : undefined;
   if (size === undefined) return;

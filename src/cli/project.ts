@@ -68,6 +68,16 @@ export function addEnv(root: string, values: [name: string, value: string, comme
   }
 }
 
+/** What playing sound needs, and a folder for the sounds. */
+export function addVoicePackages(root: string): void {
+  editJson(join(root, 'package.json'), (pkg) => {
+    Object.assign(pkg.dependencies, { '@discordjs/voice': '^0.19.2', 'ffmpeg-static': '^5.3.0', opusscript: '^0.0.8' });
+    // npm only lets packages download extra files if you allow it. ffmpeg-static needs that.
+    pkg.allowScripts = { ...pkg.allowScripts, 'ffmpeg-static': true };
+  });
+  mkdirSync(join(root, 'sounds'), { recursive: true });
+}
+
 /** npm, pnpm, yarn or bun: whichever ran this command. */
 export function packageManager(): 'npm' | 'pnpm' | 'yarn' | 'bun' {
   const agent = process.env.npm_config_user_agent ?? '';

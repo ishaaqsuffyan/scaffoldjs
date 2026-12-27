@@ -1,6 +1,7 @@
 import {
   ChannelSelectMenuBuilder,
   CheckboxBuilder,
+  CheckboxGroupBuilder,
   FileUploadBuilder,
   LabelBuilder,
   ModalBuilder,
@@ -12,6 +13,7 @@ import {
   TextInputStyle,
   UserSelectMenuBuilder,
   type Attachment,
+  type CacheType,
   type GuildBasedChannel,
   type ModalSubmitInteraction,
   type Role,
@@ -35,6 +37,8 @@ export interface FieldValues {
   radio: string;
   /** A single box to tick. */
   checkbox: boolean;
+  /** Pick any number of boxes. */
+  checkboxes: string[];
   file: Attachment[];
   user: User[];
   role: Role[];
@@ -51,7 +55,7 @@ export interface FieldOptions {
   placeholder?: string;
   /** Text already filled in. */
   value?: string;
-  /** For 'select' and 'radio'. */
+  /** For 'select', 'radio' and 'checkboxes'. */
   options?: readonly (string | Choice)[];
   /** Shortest text, or fewest things picked. */
   min?: number;
@@ -70,7 +74,7 @@ export interface ModalOptions extends ComponentLimits {
   values?: Record<string, string>;
 }
 
-export class Modal<Params = {}, Fields = {}> extends ComponentDefinition {
+export class Modal<Params = {}, Fields = {}, Where extends CacheType = 'cached'> extends ComponentDefinition {
   readonly kind = 'modal';
   title = '';
   /** Fields and plain text (a string), in the order they are shown. */
@@ -86,9 +90,9 @@ export class Modal<Params = {}, Fields = {}> extends ComponentDefinition {
     name: K,
     type: T,
     options: O,
-  ): Modal<Params, Tidy<Fields & { [P in K]: FieldArg<T, O> }>> {
+  ): Modal<Params, Tidy<Fields & { [P in K]: FieldArg<T, O> }>, Where> {
     this.checkUnique(name);
-    if ((type === 'select' || type === 'radio') && !options.options?.length) {
+    if ((type === 'select' || type === 'radio' || type === 'checkboxes') && !options.options?.length) {
       throw new SetupError(`Modal "${this.name}": the ${type} field "${name}" needs options: ['One', 'Two'].`);
     }
     this.parts.push({ ...options, name, type });
@@ -105,14 +109,20 @@ export class Modal<Params = {}, Fields = {}> extends ComponentDefinition {
   addParam<const K extends string, T extends ComponentParamType = 'string'>(
     name: K,
     type?: T,
-  ): Modal<Tidy<Params & { [P in K]: ComponentParamValues[T] }>, Fields> {
+  ): Modal<Tidy<Params & { [P in K]: ComponentParamValues[T] }>, Fields, Where> {
     this.checkUnique(name);
     this.pushParam(name, type ?? 'string');
     return this as any;
   }
 
+  /** Also works in DMs. `interaction.guild` and `interaction.member` can be missing there. */
+  setAllowDMs(): Modal<Params, Fields, CacheType> {
+    this.allowDMs = true;
+    return this as any;
+  }
+
   /** What to do when someone submits the form. You get the fields and the params together. */
-  setExecute(run: (interaction: ModalSubmitInteraction<'cached'>, args: Tidy<Fields & Params>) => unknown): this {
+  setExecute(run: (interaction: ModalSubmitInteraction<Where>, args: Tidy<Fields & Params>) => unknown): this {
     this.execute = run;
     return this;
   }
@@ -163,8 +173,12 @@ function buildField(field: Field): LabelBuilder {
     return label.setTextInputComponent(input);
   }
   if (field.type === 'checkbox') return label.setCheckboxComponent(new CheckboxBuilder().setCustomId(field.name));
-  if (field.type === 'radio') {
+  if (field.type === 'radio' || field.type === 'checkboxes') {
     const options = field.options!.map(toChoice).map(({ emoji: _, ...option }) => option);
+    if (field.type === 'checkboxes') {
+      const group = new CheckboxGroupBuilder().setCustomId(field.name).setRequired(required).setOptions(options);
+      return label.setCheckboxGroupComponent(group.setMinValues(field.min ?? (required ? 1 : 0)).setMaxValues(field.max ?? options.length));
+    }
     return label.setRadioGroupComponent(new RadioGroupBuilder().setCustomId(field.name).setRequired(required).setOptions(options));
   }
 

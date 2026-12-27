@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, type ButtonInteraction, type ComponentEmojiResolvable, type MessageActionRowComponentBuilder } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, type ButtonInteraction, type CacheType, type ComponentEmojiResolvable, type MessageActionRowComponentBuilder } from 'discord.js';
 import type { ComponentLimits, ComponentParamType } from '../customId.js';
 import { ComponentDefinition, type ComponentParamValues, type CreateArgs } from './component.js';
 import type { Tidy } from './definition.js';
@@ -11,7 +11,7 @@ export interface ButtonOptions extends ComponentLimits {
   disabled?: boolean;
 }
 
-export class Button<Params = {}> extends ComponentDefinition {
+export class Button<Params = {}, Where extends CacheType = 'cached'> extends ComponentDefinition {
   readonly kind = 'button';
   private readonly look: ButtonOptions = {};
 
@@ -35,13 +35,19 @@ export class Button<Params = {}> extends ComponentDefinition {
   addParam<const K extends string, T extends ComponentParamType = 'string'>(
     name: K,
     type?: T,
-  ): Button<Tidy<Params & { [P in K]: ComponentParamValues[T] }>> {
+  ): Button<Tidy<Params & { [P in K]: ComponentParamValues[T] }>, Where> {
     this.pushParam(name, type ?? 'string');
     return this as any;
   }
 
+  /** Also works in DMs. `interaction.guild` and `interaction.member` can be missing there. */
+  setAllowDMs(): Button<Params, CacheType> {
+    this.allowDMs = true;
+    return this as any;
+  }
+
   /** What to do when someone clicks the button. */
-  setExecute(run: (interaction: ButtonInteraction<'cached'>, args: Params) => unknown): this {
+  setExecute(run: (interaction: ButtonInteraction<Where>, args: Params) => unknown): this {
     this.execute = run;
     return this;
   }

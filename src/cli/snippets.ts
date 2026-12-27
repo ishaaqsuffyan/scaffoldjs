@@ -7,6 +7,10 @@ export const KINDS = {
   button: { label: 'Button', hint: 'runs code when clicked', folder: 'components' },
   select: { label: 'Select menu', hint: 'a dropdown', folder: 'components' },
   modal: { label: 'Form', hint: 'a pop-up with fields', folder: 'components' },
+  subcommand: { label: 'Subcommand', hint: '/hello world', folder: 'commands' },
+  task: { label: 'Task', hint: 'runs by itself, like every day at 9:00', folder: 'tasks' },
+  timer: { label: 'Timer', hint: 'runs once, later, like a reminder', folder: 'tasks' },
+  help: { label: 'Help command', hint: 'lists all your commands by itself', folder: 'commands' },
   event: { label: 'Event', hint: 'like someone joining', folder: 'events' },
   'user-menu': { label: 'User menu', hint: 'right-click a user > Apps', folder: 'commands' },
   'message-menu': { label: 'Message menu', hint: 'right-click a message > Apps', folder: 'commands' },
@@ -72,6 +76,40 @@ export default createModal(${snake})
   .setExecute(async (interaction, { name, about }) => {
     await interaction.reply(\`Thanks \${name}! \${about}\`);
   });
+`;
+    case 'subcommand': return `import { createSubcommand } from 'scaffoldjs';
+
+// Add it to a command: import it there, and use .addSubcommand(...)
+export default createSubcommand(${dashed})
+  .setDescription('Part of a bigger command')
+  .setExecute(async (interaction) => {
+    await interaction.reply('Hello!');
+  });
+`;
+    case 'task': return `import { createTask } from 'scaffoldjs';
+
+// Other options: .setDaily('09:00', 'Europe/London') and .setWeekly('Monday', '09:00')
+export default createTask(${dashed})
+  .setEvery('1h')
+  .setExecute(async (client) => {
+    console.log(\`I am in \${client.guilds.cache.size} servers.\`);
+  });
+`;
+    case 'timer': return `import { createTimer } from 'scaffoldjs';
+
+// Start it from a command:
+//   timer.start('10m', { userId: interaction.user.id });
+export default createTimer(${dashed})
+  .addParam('userId')
+  .setExecute(async (client, { userId }) => {
+    const user = await client.users.fetch(userId);
+    await user.send('Time is up!');
+  });
+`;
+    case 'help': return `import { createHelpCommand } from 'scaffoldjs';
+
+// Finds your commands by itself. People only see what they can use.
+export default createHelpCommand({ name: ${dashed} });
 `;
     case 'event': return `import { createEvent } from 'scaffoldjs';
 

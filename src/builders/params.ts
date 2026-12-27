@@ -1,4 +1,4 @@
-import type { Attachment, GuildBasedChannel, GuildMember, Role, User } from 'discord.js';
+import type { Attachment, ChannelType, GuildBasedChannel, GuildMember, Role, User } from 'discord.js';
 import { SetupError } from '../errors.js';
 
 /** What you get in your handler for each type of command param. */
@@ -13,20 +13,27 @@ export interface ParamValues {
   member: GuildMember;
   role: Role;
   channel: GuildBasedChannel;
+  /** A user or a role. */
+  mentionable: GuildMember | User | Role;
   attachment: Attachment;
 }
 export type ParamType = keyof ParamValues;
+
+/** 'Red', or { name: 'Bright red', value: 'red' } to show something else than what you get. */
+export type ParamChoice = string | number | { name: string; value: string | number };
 
 export interface ParamOptions {
   description?: string;
   /** Params are optional unless you set this to true. */
   required?: boolean;
   /** The only values allowed. */
-  choices?: readonly (string | number)[];
+  choices?: readonly ParamChoice[];
   /** Smallest number, or shortest text. */
   min?: number;
   /** Largest number, or longest text. */
   max?: number;
+  /** Which channels to show, for 'channel' params. */
+  channelTypes?: readonly (keyof typeof ChannelType)[];
 }
 
 export interface Param extends ParamOptions {
@@ -35,9 +42,12 @@ export interface Param extends ParamOptions {
   rest?: boolean;
 }
 
-type Value<T extends ParamType, O> = O extends { choices: readonly (infer C)[] } ? C : ParamValues[T];
+type Value<T extends ParamType, O> = O extends { choices: readonly (infer C)[] } ? (C extends { value: infer V } ? V : C) : ParamValues[T];
 /** Required params always have a value. Optional ones can be undefined. */
 export type ParamArg<T extends ParamType, O> = O extends { required: true } ? Value<T, O> : Value<T, O> | undefined;
+
+export const choiceValue = (choice: ParamChoice) => (typeof choice === 'object' ? choice.value : choice);
+export const choiceName = (choice: ParamChoice) => (typeof choice === 'object' ? choice.name : String(choice));
 
 /** Discord's rule for command and param names. */
 export function checkName(name: string, what: string): void {

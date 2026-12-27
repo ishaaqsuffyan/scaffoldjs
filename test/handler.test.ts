@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Bot } from '../src/bot.js';
-import { createButton, createCommand, createEvent, createModal, createPrefixCommand, createSelect, createSubcommand, createUserContextMenu, row, UserError } from '../src/index.js';
+import { createButton, createCommand, createEvent, createModal, createPrefixCommand, createSelect, createSubcommand, createSubcommandGroup, createUserContextMenu, row, UserError } from '../src/index.js';
 import type { Definition } from '../src/builders/definition.js';
-import { Handler } from '../src/handle.js';
+import { Handler, type HandlerOptions } from '../src/handle.js';
 import { Registry } from '../src/loader.js';
 import { fakeDiscord, OTHER, permission, ROLE, USER, type Request } from './discord.js';
 
@@ -10,13 +10,13 @@ const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 const error = vi.spyOn(console, 'error').mockImplementation(() => {});
 beforeEach(() => { warn.mockClear(); error.mockClear(); });
 
-function setup(definitions: Definition[], onError?: (e: unknown, where: string) => void) {
+function setup(definitions: Definition[], onError?: (e: unknown, where: string) => void, more: Partial<HandlerOptions> = {}) {
   const discord = fakeDiscord();
   const bot = new Bot({ prefix: '!', clientOptions: discord.clientOptions });
   discord.fill(bot.client);
   const registry = new Registry();
   definitions.forEach((d, i) => registry.add(d, `file${i}.ts`));
-  const handler = new Handler({ registry, prefix: '!', ownerIds: new Set([OTHER]), onError });
+  const handler = new Handler({ registry, prefix: '!', ownerIds: new Set([OTHER]), onError, ...more });
   bot.client.on('interactionCreate', (i) => void handler.interaction(i));
   bot.client.on('messageCreate', (m) => void handler.message(m));
   const { client } = bot;
@@ -123,9 +123,14 @@ describe('slash commands', () => {
   });
 
   it('answers in DMs instead of failing', async () => {
-    const d = setup([]);
+    const d = setup([
+      createCommand('x').setDescription('x').setExecute((i) => i.reply('ran')),
+      createCommand('y').setDescription('x').setAllowDMs().setExecute((i) => i.reply(`guild: ${i.guild}`)),
+    ]);
     d.command(d.client, 'x', [], { dm: true });
-    expect(text(await d.answer())).toMatch(/only work in servers/);
+    expect(text(await d.answer())).toMatch(/only works in servers/);
+    d.command(d.client, 'y', [], { dm: true });
+    expect(text(await d.answer(2))).toBe('guild: null');
   });
 
   it('sends at most 25 suggestions', async () => {
@@ -257,6 +262,65 @@ describe('prefix commands', () => {
     d.say(d.client, 'warn me'); d.say(d.client, '!'); d.say(d.client, '!unknown'); d.say(d.client, '! warn');
     await new Promise((r) => setTimeout(r, 30));
     expect(d.requests).toEqual([]);
+  });
+});
+
+describe('more command features', () => {
+  it('runs subcommands in groups', async () => {
+    const add = createSubcommand('add').setDescription('x').addParam('n', 'integer', { required: true }).setExecute((i, { n }) => i.reply(`added ${n}`));
+    const config = createCommand('config').setDescription('x')
+      .addSubcommandGroup(createSubcommandGroup('roles').setDescription('x').addSubcommand(add))
+      .addSubcommand(createSubcommand('add').setDescription('x').setExecute((i) => i.reply('other')));
+    const d = setup([config]);
+    d.command(d.client, 'config', [{ type: 2, name: 'roles', options: [{ type: 1, name: 'add', options: [{ type: 4, name: 'n', value: 2 }] }] }]);
+    expect(text(await d.answer(1))).toBe('added 2');
+    d.command(d.client, 'config', [{ type: 1, name: 'add', options: [] }]);
+    expect(text(await d.answer(2))).toBe('other');
+    expect(config.toJSON()).toMatchObject({ options: [{ type: 2, name: 'roles', options: [{ type: 1, name: 'add' }] }, { type: 1, name: 'add' }] });
+  });
+
+  it('sends every setting to Discord', () => {
+    const json = createCommand('x').setDescription('x').setNSFW().setUserInstall().setTranslations({ nl: { name: 'ix', description: 'iks' } })
+      .addParam('c', 'string', { choices: [{ name: 'Red', value: 'r' }, 'b'] }).addParam('where', 'channel', { channelTypes: ['GuildText'] }).toJSON();
+    expect(json).toMatchObject({
+      nsfw: true, contexts: [0, 1, 2], integration_types: [0, 1], name_localizations: { nl: 'ix' }, description_localizations: { nl: 'iks' },
+      options: [{ choices: [{ name: 'Red', value: 'r' }, { name: 'b', value: 'b' }] }, { channel_types: [0] }],
+    });
+  });
+
+  it('runs prefix subcommands, with their own usage and labelled choices', async () => {
+    const d = setup([
+      createPrefixCommand('role').setCooldown('1h').addSubcommand(
+        createPrefixCommand('give').addAliases('g').addParam('colour', 'string', { required: true, choices: [{ name: 'Red', value: '#f00' }] }).setExecute((m, { colour }) => m.reply(colour)),
+      ),
+    ]);
+    d.say(d.client, '!role'); expect(text(await d.answer(1))).toBe('Use it like this: `!role <give>`');
+    d.say(d.client, '!role give'); expect(text(await d.answer(2))).toMatch(/`!role give <colour>`/);
+    d.say(d.client, '!role G red'); expect(text(await d.answer(3))).toBe('#f00');
+    d.say(d.client, '!role g red'); expect(text(await d.answer(4))).toMatch(/Slow down/);
+  });
+
+  it('shares cooldowns and allows several uses', async () => {
+    const d = setup([createCommand('x').setDescription('x').setCooldown('1h', { per: 'server', uses: 2 }).setExecute((i) => i.reply('ran'))]);
+    const seen = [];
+    for (const [n, user] of [USER, OTHER, USER].entries()) { d.command(d.client, 'x', [], { user }); seen.push(text(await d.answer(n + 1))); }
+    expect(seen.slice(0, 2)).toEqual(['ran', 'ran']);
+    expect(seen[2]).toMatch(/Slow down/);
+  });
+
+  it('offers to buy premium features', async () => {
+    const d = setup([createCommand('x').setDescription('x').setPremium('100000000000000055').setExecute((i) => i.reply('ran'))]);
+    d.command(d.client, 'x');
+    expect((await d.answer()).body.data.components[0].components[0]).toEqual({ type: 2, style: 6, sku_id: '100000000000000055' });
+  });
+
+  it('runs the before and after hooks', async () => {
+    const after = vi.fn();
+    const make = (n: string) => createCommand(n).setDescription('x').setExecute((i) => i.reply('ran'));
+    const d = setup([make('ok'), make('no')], undefined, { before: (_, info) => info.name !== '/no', after: (_, info) => after(info) });
+    d.command(d.client, 'ok'); expect(text(await d.answer(1))).toBe('ran');
+    d.command(d.client, 'no'); expect(text(await d.answer(2))).toMatch(/can't use this right now/);
+    expect(after.mock.calls.map(([info]) => [info.name, info.ok])).toEqual([['/ok', true], ['/no', false]]);
   });
 });
 

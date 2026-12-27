@@ -7,6 +7,7 @@ try {
   const counts = {
     'command(s)': found.commands.size + new Set(found.prefixCommands.values()).size + found.contextMenus.size,
     'component(s)': found.buttons.size + found.selects.size + found.modals.size,
+    'task(s)': found.tasks.size + found.timers.size,
     'event(s)': found.events.length + found.other.length,
   };
   console.log(Object.entries(counts).map(([name, count]) => `${count} ${name}`).join(', '));

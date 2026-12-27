@@ -9,7 +9,7 @@ import { copyTemplate, ownPackage, packageManager, type Lang, type Project } fro
 import { ask, CliError, quote } from './ui.js';
 
 export const STARTERS = {
-  starter: { label: 'Starter', hint: 'one small example of everything', intents: [] },
+  starter: { label: 'Starter', hint: 'one small example of the basics', intents: [] },
   bare: { label: 'Empty', hint: 'only /ping, for following along from scratch', intents: [] },
   moderation: { label: 'Moderation', hint: 'kick, ban, timeout, warn and purge', intents: [] },
   tickets: { label: 'Tickets', hint: 'support tickets with buttons and a form', intents: [] },
@@ -196,7 +196,7 @@ function buildProject(plan: Plan): number {
   const write = (file: string, content: string) => writeFileSync(join(root, file), content);
 
   write('package.json', `${JSON.stringify(packageJson(basename(root), lang), null, 2)}\n`);
-  write('.gitignore', 'node_modules/\n\n# Holds your bot token. Never share this file!\n.env\n');
+  write('.gitignore', 'node_modules/\n\n# Holds your bot token. Never share this file!\n.env\n\n# What your bot saved\ndata/\n');
   write('.env', envFile(plan.token, plan.guildId));
   write('.env.example', envFile('', ''));
   write('README.md', readme(basename(root), lang));
@@ -287,6 +287,8 @@ A Discord bot made with [scaffolDJS](https://www.npmjs.com/package/scaffoldjs) a
 | \`src/commands\` | Slash commands, one per file |
 | \`src/components\` | Buttons, menus and forms |
 | \`src/events\` | Things that happen on Discord, like someone joining |
+| \`src/tasks\` | Things that happen at a set time |
+| \`src/helpers\` | Your own code that other files use |
 
 Add a file: \`npx scaffoldjs add command hello\`. Something wrong? \`npx scaffoldjs doctor\`.
 ${lang === 'ts' ? '\nCheck your code for mistakes: `npm run typecheck`.\n' : ''}`;

@@ -1,4 +1,7 @@
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   MessageFlags,
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
@@ -7,27 +10,46 @@ import {
   type ModalSubmitInteraction,
   type RepliableInteraction,
 } from 'discord.js';
-import { checkAccess, type Person } from './access.js';
+import { checkAccess, PremiumError, type Person } from './access.js';
 import type { Command } from './builders/command.js';
 import type { ComponentDefinition } from './builders/component.js';
 import type { UsableDefinition } from './builders/definition.js';
 import type { Field } from './builders/modal.js';
 import type { Param } from './builders/params.js';
+import type { PrefixCommand } from './builders/prefixCommand.js';
 import { Cooldowns } from './cooldowns.js';
 import { customIdName, readCustomId } from './customId.js';
 import { explainError, UserError } from './errors.js';
 import type { Registry } from './loader.js';
 import { log } from './log.js';
 import { readPrefixArgs } from './prefixArgs.js';
+import { OWN_BUTTON } from './replies.js';
 
-export interface HandlerOptions {
+/** What is being used, for the `before` and `after` hooks. */
+export interface UseInfo {
+  /** Like '/ban', '!ping' or 'button "confirm_ban"'. */
+  name: string;
+  kind: string;
+}
+export interface UseResult extends UseInfo {
+  /** False if it failed or was refused. */
+  ok: boolean;
+  /** How long it took, in milliseconds. */
+  ms: number;
+}
+export interface Hooks {
+  /** Runs before every command, button, menu and form. Return false to stop it, or throw a UserError to say why. */
+  before?: (used: RepliableInteraction | Message<true>, info: UseInfo) => unknown;
+  /** Runs after it. Good for statistics and logs. */
+  after?: (used: RepliableInteraction | Message<true>, info: UseResult) => unknown;
+  /** Runs when your code throws an error, after it is logged. */
+  onError?: (error: unknown, where: string) => unknown;
+}
+export interface HandlerOptions extends Hooks {
   registry: Registry;
   ownerIds: ReadonlySet<string>;
   prefix?: string;
-  onError?: (error: unknown, where: string) => unknown;
 }
-
-type CachedRepliable = RepliableInteraction<'cached'>;
 
 /**
  * Runs the right code when someone uses the bot. Everything takes the same steps:
@@ -44,10 +66,6 @@ export class Handler {
 
   /** Slash commands, right-click menus, buttons, menus and forms. */
   async interaction(interaction: Interaction): Promise<void> {
-    if (!interaction.inCachedGuild()) {
-      if (interaction.isRepliable()) await tell(interaction, 'I only work in servers.');
-      return;
-    }
     const { registry } = this.options;
     if (interaction.isAutocomplete()) return this.autocomplete(interaction);
 
@@ -55,10 +73,10 @@ export class Handler {
       const command = registry.commands.get(interaction.commandName);
       if (!command) return this.unknown(interaction, `/${interaction.commandName}`);
       const sub = findSubcommand(command, interaction);
-      const label = sub ? `/${command.name} ${sub.name}` : `/${command.name}`;
-      const target = sub ?? command;
+      const label = `/${[command.name, sub?.[0]].filter(Boolean).join(' ')}`;
+      const target = sub?.[1] ?? command;
       // The rules of the command itself also count for its subcommands.
-      return this.run(sub ? [command, sub] : [command], label, interaction, () => [readSlashArgs(interaction, target.params)]);
+      return this.run(sub ? [command, target] : [command], label, interaction, () => [readSlashArgs(interaction, target.params)]);
     }
     if (interaction.isUserContextMenuCommand() || interaction.isMessageContextMenuCommand()) {
       const menu = registry.contextMenus.get(interaction.commandName);
@@ -74,6 +92,7 @@ export class Handler {
       return this.component(registry.selects, interaction, () => {
         if (interaction.isUserSelectMenu()) return { values: [...interaction.users.values()] };
         if (interaction.isRoleSelectMenu()) return { values: [...interaction.roles.values()] };
+        if (interaction.isMentionableSelectMenu()) return { values: [...interaction.users.values(), ...interaction.roles.values()] };
         if (interaction.isChannelSelectMenu()) return { values: [...interaction.channels.values()] };
         return { values: interaction.values };
       });
@@ -87,34 +106,48 @@ export class Handler {
   async message(message: Message): Promise<void> {
     const { prefix, registry } = this.options;
     if (!prefix || message.author.bot || !message.inGuild() || !message.content.startsWith(prefix)) return;
-    const text = message.content.slice(prefix.length);
+    let text = message.content.slice(prefix.length);
     const name = text.match(/^\S+/)?.[0].toLowerCase();
-    const command = name && registry.prefixCommands.get(name);
-    if (!command) return; // probably just someone chatting
+    let command = name ? registry.prefixCommands.get(name) : undefined;
+    if (!command || !name) return; // probably just someone chatting
 
-    const label = prefix + command.name;
-    try {
+    let label = prefix + command.name;
+    text = text.slice(name.length).trim();
+    const chain = [command];
+    const problem = await this.steps(message, { name: label, kind: command.kind }, async () => {
+      while (command!.subcommands.length) {
+        const word = text.match(/^\S+/)?.[0].toLowerCase();
+        const sub: PrefixCommand<any> | undefined = command!.subcommands.find((s) => word && (s.name === word || s.aliases.includes(word)));
+        if (!sub) {
+          if (command!.execute) break;
+          throw new UserError(`Use it like this: \`${command!.usage(prefix)}\``);
+        }
+        command = sub;
+        chain.push(sub);
+        label += ` ${sub.name}`;
+        text = text.slice(word!.length).trim();
+      }
       const member = message.member ?? (await message.guild.members.fetch(message.author.id));
       const me = message.guild.members.me ?? (await message.guild.members.fetchMe());
-      checkAccess(
-        command,
-        { member, permissions: message.channel.permissionsFor(member), botPermissions: message.channel.permissionsFor(me) },
-        this.options.ownerIds,
-      );
-      const args = await readPrefixArgs(message, text.slice(name.length).trim(), command.params, command.usage(prefix));
-      this.checkCooldown([command], label, member.id);
-      await command.execute?.(message, args);
-    } catch (error) {
-      const reply = await this.failed(error, label);
-      await message.reply(reply).catch(() => {});
-    }
+      const person: Person = { userId: member.id, member, permissions: message.channel.permissionsFor(member), botPermissions: message.channel.permissionsFor(me) };
+      for (const definition of chain) checkAccess(definition, person, this.options.ownerIds);
+
+      const usage = command!.usage(label.slice(0, label.length - command!.name.length));
+      const args = await readPrefixArgs(message, text, command!.params, usage);
+      return () => {
+        this.checkCooldown(chain, label, message.author.id, message.guildId, message.channelId);
+        return command!.execute?.(message, args);
+      };
+    });
+    if (problem) await message.reply(problem.message).catch(() => {});
   }
 
   private async component<T extends ComponentDefinition>(
     map: Map<string, T>,
-    interaction: Extract<CachedRepliable, { customId: string }>,
+    interaction: Extract<RepliableInteraction, { customId: string }>,
     readInput: (definition: T) => Record<string, unknown>,
   ): Promise<void> {
+    if (interaction.customId.startsWith(OWN_BUTTON)) return; // paginate and confirm take care of these
     const name = customIdName(interaction.customId);
     const definition = map.get(name);
     if (!definition) {
@@ -130,37 +163,64 @@ export class Handler {
     });
   }
 
-  /** The shared steps. The last of `definitions` is the one that runs. */
-  private async run(definitions: UsableDefinition[], label: string, interaction: CachedRepliable, readArgs: () => unknown[]): Promise<void> {
-    try {
+  /** The steps for interactions. The last of `definitions` is the one that runs. */
+  private async run(definitions: UsableDefinition[], label: string, interaction: RepliableInteraction, readArgs: () => unknown[]): Promise<void> {
+    const problem = await this.steps(interaction, { name: label, kind: definitions[0]!.kind }, () => {
       const person: Person = {
-        member: interaction.member,
+        userId: interaction.user.id,
+        member: interaction.inCachedGuild() ? interaction.member : undefined,
         permissions: interaction.memberPermissions,
         botPermissions: interaction.appPermissions,
+        bought: interaction.entitlements.filter((entitlement) => entitlement.isActive()).map((entitlement) => entitlement.skuId),
       };
       for (const definition of definitions) checkAccess(definition, person, this.options.ownerIds);
       const args = readArgs();
-      this.checkCooldown(definitions, label, interaction.user.id);
-
-      await definitions.at(-1)!.execute?.(interaction, ...args);
-      if (!interaction.replied && !interaction.deferred) {
-        log.warn(`${label} finished without replying, so the user sees "interaction failed". Reply to it, and check for a missing "await".`);
-      }
-    } catch (error) {
-      await tell(interaction, await this.failed(error, label));
-    }
+      return async () => {
+        this.checkCooldown(definitions, label, interaction.user.id, interaction.guildId, interaction.channelId);
+        await definitions.at(-1)!.execute?.(interaction, ...args);
+        if (!interaction.replied && !interaction.deferred) {
+          log.warn(`${label} finished without replying, so the user sees "interaction failed". Reply to it, and check for a missing "await".`);
+        }
+      };
+    });
+    if (problem) await tell(interaction, problem.message, problem.skuId);
   }
 
-  private checkCooldown(definitions: UsableDefinition[], label: string, userId: string): void {
-    const cooldown = definitions.findLast((definition) => definition.cooldown)?.cooldown;
-    const readyAt = cooldown && this.cooldowns.use(`${label}:${userId}`, cooldown);
+  /** Prepares, asks the `before` hook, runs, and tells the `after` hook. Returns what to tell the user if it went wrong. */
+  private async steps(
+    used: RepliableInteraction | Message<true>,
+    info: UseInfo,
+    prepare: () => (() => unknown) | Promise<() => unknown>,
+  ): Promise<{ message: string; skuId?: string } | undefined> {
+    const started = Date.now();
+    let problem: { message: string; skuId?: string } | undefined;
+    try {
+      const go = await prepare();
+      if ((await this.options.before?.(used, info)) === false) throw new UserError("You can't use this right now.");
+      await go();
+    } catch (error) {
+      problem = { message: await this.failed(error, info.name), skuId: error instanceof PremiumError ? error.skuId : undefined };
+    }
+    try {
+      await this.options.after?.(used, { ...info, ok: !problem, ms: Date.now() - started });
+    } catch (error) {
+      log.error('Your after hook failed:', error);
+    }
+    return problem;
+  }
+
+  private checkCooldown(definitions: UsableDefinition[], label: string, userId: string, guildId: string | null, channelId: string | null): void {
+    const rule = definitions.findLast((definition) => definition.cooldown)?.cooldown;
+    if (!rule) return;
+    const who = { user: userId, server: guildId ?? userId, channel: channelId ?? userId, everyone: '' }[rule.per];
+    const readyAt = this.cooldowns.use(`${label}:${rule.per}:${who}`, rule);
     if (readyAt) throw new UserError(`Slow down! Try again <t:${Math.ceil(readyAt.getTime() / 1000)}:R>.`);
   }
 
-  private async autocomplete(interaction: AutocompleteInteraction<'cached'>): Promise<void> {
+  private async autocomplete(interaction: AutocompleteInteraction): Promise<void> {
     const command = this.options.registry.commands.get(interaction.commandName);
     const focused = interaction.options.getFocused(true);
-    const suggest = command && (findSubcommand(command, interaction) ?? command).autocomplete.get(focused.name);
+    const suggest = command && (findSubcommand(command, interaction)?.[1] ?? command).autocomplete.get(focused.name);
     if (!suggest) return;
     try {
       const suggestions = await suggest(String(focused.value), interaction);
@@ -170,7 +230,7 @@ export class Handler {
     }
   }
 
-  private async unknown(interaction: CachedRepliable, label: string): Promise<void> {
+  private async unknown(interaction: RepliableInteraction, label: string): Promise<void> {
     log.warn(`Someone used ${label}, but this bot has no file for it. It may be left over from an older version.`);
     await tell(interaction, 'This command no longer exists.');
   }
@@ -189,8 +249,10 @@ export class Handler {
 }
 
 /** Sends a message only this user can see, whether or not we already replied. */
-async function tell(interaction: RepliableInteraction, content: string): Promise<void> {
-  const message = { content, flags: MessageFlags.Ephemeral } as const;
+async function tell(interaction: RepliableInteraction, content: string, skuId?: string): Promise<void> {
+  const buy = skuId && new ButtonBuilder().setStyle(ButtonStyle.Premium).setSKUId(skuId);
+  const components = buy ? [new ActionRowBuilder<ButtonBuilder>().addComponents(buy)] : [];
+  const message = { content, components, flags: MessageFlags.Ephemeral } as const;
   try {
     // After a public deferReply(), Discord would show our message to everyone. Remove the "thinking..." first.
     if (interaction.deferred && !interaction.replied && interaction.ephemeral === false) await interaction.deleteReply();
@@ -201,13 +263,14 @@ async function tell(interaction: RepliableInteraction, content: string): Promise
   }
 }
 
-function findSubcommand(command: Command<any>, interaction: ChatInputCommandInteraction | AutocompleteInteraction): Command<any> | undefined {
-  if (!command.subcommands.length) return undefined;
-  const name = interaction.options.getSubcommand(false);
-  return command.subcommands.find((sub) => sub.name === name);
+function findSubcommand(command: Command<any, any>, interaction: ChatInputCommandInteraction | AutocompleteInteraction) {
+  const sub = interaction.options.getSubcommand(false);
+  if (!sub) return undefined;
+  const name = [interaction.options.getSubcommandGroup(false), sub].filter(Boolean).join(' ');
+  return command.allSubcommands().find(([full]) => full === name);
 }
 
-function readSlashArgs({ options }: ChatInputCommandInteraction<'cached'>, params: Param[]): Record<string, unknown> {
+function readSlashArgs({ options }: ChatInputCommandInteraction, params: Param[]): Record<string, unknown> {
   const readers: Record<Param['type'], (name: string) => unknown> = {
     string: (name) => options.getString(name),
     integer: (name) => options.getInteger(name),
@@ -217,6 +280,7 @@ function readSlashArgs({ options }: ChatInputCommandInteraction<'cached'>, param
     member: (name) => options.getMember(name),
     role: (name) => options.getRole(name),
     channel: (name) => options.getChannel(name),
+    mentionable: (name) => options.getMentionable(name),
     attachment: (name) => options.getAttachment(name),
   };
   return Object.fromEntries(
@@ -229,7 +293,7 @@ function readSlashArgs({ options }: ChatInputCommandInteraction<'cached'>, param
   );
 }
 
-function readFields({ fields: input }: ModalSubmitInteraction<'cached'>, fields: Field[]): Record<string, unknown> {
+function readFields({ fields: input }: ModalSubmitInteraction, fields: Field[]): Record<string, unknown> {
   const list = (collection: { values(): Iterable<unknown> } | null) => (collection ? [...collection.values()] : []);
   const readers: Record<Field['type'], (name: string) => unknown> = {
     text: (name) => input.getTextInputValue(name),
@@ -237,6 +301,7 @@ function readFields({ fields: input }: ModalSubmitInteraction<'cached'>, fields:
     select: (name) => [...input.getStringSelectValues(name)],
     radio: (name) => input.getRadioGroup(name) ?? undefined,
     checkbox: (name) => input.getCheckbox(name),
+    checkboxes: (name) => [...input.getCheckboxGroup(name)],
     file: (name) => list(input.getUploadedFiles(name)),
     user: (name) => list(input.getSelectedUsers(name)),
     role: (name) => list(input.getSelectedRoles(name)),

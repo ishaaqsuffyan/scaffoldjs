@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Command } from './builders/command.js';
+import { Command, SubcommandGroup } from './builders/command.js';
 import type { Button } from './builders/button.js';
 import type { ContextMenu } from './builders/contextMenu.js';
 import { Definition } from './builders/definition.js';
@@ -9,20 +9,24 @@ import type { BotEvent } from './builders/event.js';
 import type { Modal } from './builders/modal.js';
 import type { PrefixCommand } from './builders/prefixCommand.js';
 import type { Select } from './builders/select.js';
+import type { Task } from './builders/task.js';
+import type { Timer } from './builders/timer.js';
 import { SetupError } from './errors.js';
 
-/** Folders we look in. Every file in the first three must export something; `features` may hold helpers too. */
-const STRICT_FOLDERS = ['commands', 'components', 'events'];
+/** Folders we look in. Every file in these must export something; `features` may hold helpers too. */
+const STRICT_FOLDERS = ['commands', 'components', 'events', 'tasks'];
 const FOLDERS = [...STRICT_FOLDERS, 'features'];
 
 /** Everything the bot can do, sorted by name so it can be found quickly. */
 export class Registry {
-  readonly commands = new Map<string, Command<any>>();
+  readonly commands = new Map<string, Command<any, any>>();
   readonly prefixCommands = new Map<string, PrefixCommand<any>>();
-  readonly contextMenus = new Map<string, ContextMenu>();
-  readonly buttons = new Map<string, Button<any>>();
-  readonly selects = new Map<string, Select<any, any>>();
-  readonly modals = new Map<string, Modal<any, any>>();
+  readonly contextMenus = new Map<string, ContextMenu<any, any>>();
+  readonly buttons = new Map<string, Button<any, any>>();
+  readonly selects = new Map<string, Select<any, any, any>>();
+  readonly modals = new Map<string, Modal<any, any, any>>()
+  readonly tasks = new Map<string, Task>();
+  readonly timers = new Map<string, Timer<any>>();
   readonly events: BotEvent[] = [];
   /** Things that belong to a module. */
   readonly other: Definition[] = [];
@@ -34,15 +38,22 @@ export class Registry {
     this.files.set(definition, file);
 
     // Subcommands are loaded through the command they belong to.
-    if (definition instanceof Command && definition.isSubcommand) return;
+    if (isPart(definition)) return;
     definition.validate();
+    if (definition.kind === 'command' || definition.kind === 'prefix command') {
+      // commands/moderation/ban.js goes under "Moderation" in the help list.
+      const folder = file.match(/(?:^|\/)commands\/(?:prefix\/)?([^/]+)\//)?.[1];
+      if (folder) (definition as Command).category ??= folder[0]!.toUpperCase() + folder.slice(1);
+    }
 
     switch (definition.kind) {
-      case 'command': return this.put(this.commands, definition as Command<any>);
-      case 'context menu': return this.put(this.contextMenus, definition as ContextMenu);
-      case 'button': return this.put(this.buttons, definition as Button<any>);
-      case 'select menu': return this.put(this.selects, definition as Select<any, any>);
-      case 'modal': return this.put(this.modals, definition as Modal<any, any>);
+      case 'command': return this.put(this.commands, definition as Command<any, any>);
+      case 'context menu': return this.put(this.contextMenus, definition as ContextMenu<any, any>);
+      case 'button': return this.put(this.buttons, definition as Button<any, any>);
+      case 'select menu': return this.put(this.selects, definition as Select<any, any, any>);
+      case 'modal': return this.put(this.modals, definition as Modal<any, any, any>);
+      case 'task': return this.put(this.tasks, definition as Task);
+      case 'timer': return this.put(this.timers, definition as Timer<any>);
       case 'event': return void this.events.push(definition as BotEvent);
       case 'prefix command': {
         const command = definition as PrefixCommand<any>;
@@ -56,8 +67,8 @@ export class Registry {
   /** Subcommands someone made but forgot to add to a command. */
   lostSubcommands(): string[] {
     return [...this.files]
-      .filter(([definition]) => definition instanceof Command && definition.isSubcommand && !definition.parent)
-      .map(([definition, file]) => `${file}: subcommand "${definition.name}" isn't used. Add it to a command with .addSubcommand(...).`);
+      .filter(([definition]) => isPart(definition) && !definition.used)
+      .map(([definition, file]) => `${file}: ${(definition as Command).isSubcommand ? 'subcommand' : definition.kind} "${definition.name}" isn't used. Add it to a command with ${(definition as Command).isSubcommand ? '.addSubcommand(...)' : '.addSubcommandGroup(...)'}.`);
   }
 
   private put<T extends Definition>(map: Map<string, T>, definition: T, name = definition.name): void {
@@ -66,6 +77,10 @@ export class Registry {
     map.set(name, definition);
   }
 }
+
+/** Something that only works inside a command. */
+const isPart = (definition: Definition): definition is Command | SubcommandGroup =>
+  definition instanceof SubcommandGroup || (definition instanceof Command && definition.isSubcommand);
 
 /** Imports every file in the bot's folders. Reports all mistakes at once instead of one at a time. */
 export async function loadFolder(root: string): Promise<Registry> {

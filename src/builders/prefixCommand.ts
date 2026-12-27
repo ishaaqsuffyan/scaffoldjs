@@ -14,6 +14,9 @@ export class PrefixCommand<Args = {}> extends UsableDefinition {
   description = '';
   readonly params: Param[] = [];
   readonly aliases: string[] = [];
+  readonly subcommands: PrefixCommand<any>[] = [];
+  /** Shown as a heading in the help list. Normally the name of the folder. */
+  category?: string;
 
   constructor(readonly name: string) {
     super();
@@ -22,6 +25,12 @@ export class PrefixCommand<Args = {}> extends UsableDefinition {
 
   setDescription(text: string): this {
     this.description = text;
+    return this;
+  }
+
+  /** The heading this goes under in the help list. */
+  setCategory(category: string): this {
+    this.category = category;
     return this;
   }
 
@@ -45,14 +54,28 @@ export class PrefixCommand<Args = {}> extends UsableDefinition {
     return this as any;
   }
 
+  /** Splits the command up, like `!ticket close`. Make the part inside with `createPrefixCommand('close')`. */
+  addSubcommand(subcommand: PrefixCommand<any>): this {
+    this.subcommands.push(subcommand);
+    return this;
+  }
+
   /** What to do when someone uses the command. */
   setExecute(run: (message: Message<true>, args: Args) => unknown): this {
     this.execute = run;
     return this;
   }
 
+  override validate(): void {
+    if (this.premium) throw new SetupError(`Prefix command "${this.name}" can't use setPremium. Discord only supports that for slash commands.`);
+    if (!this.subcommands.length) return super.validate();
+    if (this.params.length) throw new SetupError(`Prefix command "${this.name}" has subcommands, so put its params on those instead.`);
+    for (const subcommand of this.subcommands) subcommand.validate();
+  }
+
   /** How to type it, like `!warn <user> [reason]`. */
   usage(prefix: string): string {
+    if (this.subcommands.length) return `${prefix}${this.name} <${this.subcommands.map((sub) => sub.name).join(' | ')}>`;
     return [prefix + this.name, ...this.params.map((p) => (p.required ? `<${p.name}>` : `[${p.name}]`))].join(' ');
   }
 }

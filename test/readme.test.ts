@@ -18,17 +18,18 @@ it('README examples work', async () => {
   }
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
     extends: '../../tsconfig.json',
-    compilerOptions: { allowJs: true, checkJs: true, declaration: false, paths: { scaffoldjs: ['../../src/index.ts'], 'scaffoldjs/erlc': ['../../src/erlc/index.ts'] } },
+    compilerOptions: { allowJs: true, checkJs: true, declaration: false, paths: { scaffoldjs: ['../../src/index.ts'], 'scaffoldjs/erlc': ['../../src/erlc/index.ts'], 'scaffoldjs/voice': ['../../src/voice/index.ts'] } },
     include: ['src'],
     exclude: [],
   }));
-  execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', dir], { stdio: 'pipe', encoding: 'utf8' });
+  // index.js is shown twice, so the last one wins. Show tsc's message if it fails.
+  execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', dir], { stdio: ['ignore', 'inherit', 'inherit'] });
 
   // Load them against the source instead of the built package.
   for (const [, file, code] of examples) {
     const depth = '../'.repeat(file!.split('/').length + 1);
-    writeFileSync(join(dir, file!), code!.replace("'scaffoldjs/erlc'", `'${depth}src/erlc/index.js'`).replace("'scaffoldjs'", `'${depth}src/index.js'`));
+    writeFileSync(join(dir, file!), code!.replace("'scaffoldjs/voice'", `'${depth}src/voice/index.js'`).replace("'scaffoldjs/erlc'", `'${depth}src/erlc/index.js'`).replace("'scaffoldjs'", `'${depth}src/index.js'`));
   }
   const found = await loadFolder(join(dir, 'src'));
-  expect([...found.commands.keys()].sort()).toEqual(['coin', 'fruit', 'greet', 'hello', 'roll', 'slap']);
+  expect([...found.commands.keys()].sort()).toEqual(['airhorn', 'alphabet', 'coin', 'cookie', 'fruit', 'greet', 'greeting', 'hello', 'help', 'profile', 'reset', 'roll', 'slap', 'whoami']);
 }, 60_000);

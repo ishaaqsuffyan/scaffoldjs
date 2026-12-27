@@ -1,6 +1,6 @@
 import {
   ApplicationCommandType,
-  PermissionsBitField,
+  type CacheType,
   type Message,
   type MessageContextMenuCommandInteraction,
   type RESTPostAPIApplicationCommandsJSONBody,
@@ -8,14 +8,14 @@ import {
   type UserContextMenuCommandInteraction,
 } from 'discord.js';
 import { SetupError } from '../errors.js';
-import { UsableDefinition } from './definition.js';
+import { AppCommand } from './appCommand.js';
 
-export interface Targets {
-  user: { interaction: UserContextMenuCommandInteraction<'cached'>; target: User };
-  message: { interaction: MessageContextMenuCommandInteraction<'cached'>; target: Message<true> };
+export interface Targets<Where extends CacheType = 'cached'> {
+  user: { interaction: UserContextMenuCommandInteraction<Where>; target: User };
+  message: { interaction: MessageContextMenuCommandInteraction<Where>; target: Message<Where extends 'cached' ? true : boolean> };
 }
 
-export class ContextMenu<Type extends keyof Targets = keyof Targets> extends UsableDefinition {
+export class ContextMenu<Type extends keyof Targets = keyof Targets, Where extends CacheType = 'cached'> extends AppCommand {
   readonly kind = 'context menu';
 
   constructor(readonly name: string, readonly type: Type) {
@@ -23,8 +23,20 @@ export class ContextMenu<Type extends keyof Targets = keyof Targets> extends Usa
     if (name.length < 1 || name.length > 32) throw new SetupError(`Context menu "${name}" needs a name of 1 to 32 characters.`);
   }
 
+  /** Also works in DMs. `interaction.guild` and `interaction.member` can be missing there. */
+  setAllowDMs(): ContextMenu<Type, CacheType> {
+    this.allowDMs = true;
+    return this as any;
+  }
+
+  /** Lets people add the bot to their own account and use this anywhere. Turn on "User Install" in the developer portal. */
+  setUserInstall(): ContextMenu<Type, CacheType> {
+    this.userInstall = true;
+    return this.setAllowDMs();
+  }
+
   /** What to do when someone picks it. `target` is the user or message they right-clicked. */
-  setExecute(run: (interaction: Targets[Type]['interaction'], target: Targets[Type]['target']) => unknown): this {
+  setExecute(run: (interaction: Targets<Where>[Type]['interaction'], target: Targets<Where>[Type]['target']) => unknown): this {
     this.execute = run;
     return this;
   }
@@ -33,8 +45,7 @@ export class ContextMenu<Type extends keyof Targets = keyof Targets> extends Usa
     return {
       type: this.type === 'user' ? ApplicationCommandType.User : ApplicationCommandType.Message,
       name: this.name,
-      default_member_permissions: this.userPermissions.length ? PermissionsBitField.resolve(this.userPermissions).toString() : null,
-      contexts: [0],
+      ...this.sharedJSON(),
     };
   }
 }

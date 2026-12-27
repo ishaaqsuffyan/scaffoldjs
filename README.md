@@ -10,7 +10,7 @@ cd my-bot
 npm run dev
 ```
 
-You need [Node.js](https://nodejs.org) 22.12 or newer. The first command asks a few questions, including your bot token, and makes a bot that works right away.
+You need [Node.js](https://nodejs.org) 22.13 or newer. The first command asks a few questions, including your bot token, and makes a bot that works right away.
 
 - **One file per thing.** Put a command in `src/commands` and it exists. No lists to update.
 - **Real discord.js.** You get the normal `interaction` and `message`, so every discord.js guide still applies.
@@ -29,7 +29,16 @@ You need [Node.js](https://nodejs.org) 22.12 or newer. The first command asks a 
 9. [Subcommands](#9-subcommands)
 10. [Prefix commands](#10-prefix-commands)
 11. [Right-click menus](#11-right-click-menus)
-12. [ER:LC](#12-erlc)
+12. [Saving data](#12-saving-data)
+13. [Pages and questions](#13-pages-and-questions)
+14. [Things that happen by themselves](#14-things-that-happen-by-themselves)
+15. [Beautiful messages](#15-beautiful-messages)
+16. [A help command](#16-a-help-command)
+17. [Commands outside servers](#17-commands-outside-servers)
+18. [Other languages](#18-other-languages)
+19. [Voice](#19-voice)
+20. [The whole bot](#20-the-whole-bot)
+21. [ER:LC](#21-erlc)
 
 ### 1. Your first command
 
@@ -74,9 +83,10 @@ Params are optional unless you write `required: true`. An optional param nobody 
 | `'user'` | A Discord user |
 | `'member'` | Someone in this server, with their roles |
 | `'role'`, `'channel'` | A role or channel |
+| `'mentionable'` | A user or a role |
 | `'attachment'` | A file |
 
-Use `choices: ['Red', 'Blue']` for a fixed list. For suggestions while typing, use autocomplete:
+Use `choices: ['Red', 'Blue']` for a fixed list, or `{ name: 'Red', value: '#ff0000' }` to get something else than what people see. With `channelTypes: ['GuildText']` they can only pick text channels. For suggestions while typing, use autocomplete:
 
 ```js
 // src/commands/fruit.js
@@ -103,7 +113,12 @@ These work on commands, buttons, menus and forms:
 | `.setBotPermissions('BanMembers')` | The bot needs this permission |
 | `.setRequiredRoles('123...', '456...')` | The user needs one of these roles |
 | `.setOwnerOnly()` | Only you |
+| `.setPremium('123...')` | They need to buy this first |
 | `.setCooldown('10s')` | Each user waits before using it again |
+
+Cooldowns have options: `.setCooldown('1d', { per: 'server', uses: 3, save: true })` means 3 times a day for the whole server, and the bot remembers it after a restart. `per` can be `user`, `server`, `channel` or `everyone`.
+
+Commands also have `.setNSFW()` and `.setServers('123...')`, which adds them to only those servers.
 
 **Put the rules on the button too.** A button in a channel can be clicked by anyone who sees it, not only by the person who used the command.
 
@@ -205,7 +220,7 @@ export default createSelect('colour')
   });
 ```
 
-Send it just like a button: `components: [row(colour.create())]`. To let people pick users, roles or channels, write `createSelect('name', 'user')`, `'role'` or `'channel'`. `.setAmount(1, 3)` lets them pick up to three.
+Send it just like a button: `components: [row(colour.create())]`. To let people pick users, roles or channels, write `createSelect('name', 'user')`, `'role'`, `'mentionable'` or `'channel'`. `.setAmount(1, 3)` lets them pick up to three.
 
 ### 8. Forms
 
@@ -223,7 +238,7 @@ export default createModal('report')
   });
 ```
 
-Open it with `await interaction.showModal(report.create())`, as the first thing you do. Fields are required unless you write `required: false`. The types are `text`, `paragraph`, `select`, `radio`, `checkbox`, `file`, `user`, `role` and `channel`, with at most 5 per form.
+Open it with `await interaction.showModal(report.create())`, as the first thing you do. Fields are required unless you write `required: false`. The types are `text`, `paragraph`, `select`, `radio`, `checkbox`, `checkboxes`, `file`, `user`, `role` and `channel`, with at most 5 per form.
 
 ### 9. Subcommands
 
@@ -245,7 +260,7 @@ export default createCommand('coin')
   .addSubcommand(about);
 ```
 
-This makes `/coin flip` and `/coin about`. Rules on the main command count for all of them.
+This makes `/coin flip` and `/coin about`. Rules on the main command count for all of them. For three words, like `/config roles add`, put subcommands in a `createSubcommandGroup('roles')` and add that with `.addSubcommandGroup(...)`.
 
 ### 10. Prefix commands
 
@@ -263,7 +278,7 @@ export default createPrefixCommand('say')
   });
 ```
 
-`rest: true` takes the whole rest of the message instead of one word. You get `message` here instead of `interaction`, because nobody used a slash command.
+`rest: true` takes the whole rest of the message instead of one word. You get `message` here instead of `interaction`, because nobody used a slash command. For `!ticket close`, add one prefix command to another with `.addSubcommand(...)`.
 
 ### 11. Right-click menus
 
@@ -279,7 +294,220 @@ export default createUserContextMenu('Show avatar')
 
 Right-click someone > Apps > Show avatar. For messages, use `createMessageContextMenu`.
 
-### 12. ER:LC
+### 12. Saving data
+
+Variables are forgotten when the bot restarts. A store isn't.
+
+```js
+// src/commands/cookie.js
+import { createCommand, createStore } from 'scaffoldjs';
+
+const cookies = createStore('cookies', 0);
+
+export default createCommand('cookie')
+  .setDescription('Gives someone a cookie')
+  .addParam('user', 'user', { required: true })
+  .setExecute(async (interaction, { user }) => {
+    const total = cookies.add(user.id, 1);
+    await interaction.reply(`${user} now has ${total} cookies!`);
+  });
+```
+
+The `0` is what everyone starts with. It can be anything: a number, text, a list or an object.
+
+| | |
+| --- | --- |
+| `store.get(id)` | The saved value |
+| `store.set(id, value)` | Saves it |
+| `store.update(id, (old) => ...)` | Changes it |
+| `store.add(id, 5)` | Adds to a number. `-5` takes away |
+| `store.top(10)` | The highest numbers, for a leaderboard |
+| `store.has(id)`, `store.delete(id)`, `store.entries()` | The rest |
+
+To keep servers apart, use both IDs: `` `${interaction.guildId}:${user.id}` ``. Everything is in one file, `data/bot.db`. It is a real SQLite database, so when you know SQL, `getDatabase()` lets you use it.
+
+### 13. Pages and questions
+
+```js
+// src/commands/reset.js
+import { confirm, createCommand, createStore } from 'scaffoldjs';
+
+const cookies = createStore('cookies', 0);
+
+export default createCommand('reset')
+  .setDescription('Eats all your cookies')
+  .setExecute(async (interaction) => {
+    if (!(await confirm(interaction, 'Eat all your cookies?'))) return;
+    cookies.delete(interaction.user.id);
+    await interaction.editReply('All gone.');
+  });
+```
+
+```js
+// src/commands/alphabet.js
+import { chunk, createCommand, paginate } from 'scaffoldjs';
+
+export default createCommand('alphabet')
+  .setDescription('Shows the alphabet')
+  .setExecute(async (interaction) => {
+    const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+    const pages = chunk(letters, 5).map((some) => some.join('\n'));
+    await paginate(interaction, pages);
+  });
+```
+
+Pages can be text or embeds. Both also work with a `message`. To let someone type an answer, use `await waitForMessage(interaction.channel, interaction.user.id, '1m')`. It gives you `undefined` if they take too long, and needs the `GuildMessages` and `MessageContent` intents.
+
+### 14. Things that happen by themselves
+
+A **task** repeats:
+
+```js
+// src/tasks/morning.js
+import { createTask } from 'scaffoldjs';
+
+export default createTask('morning')
+  .setDaily('09:00', 'Europe/London')
+  .setExecute(async (client) => {
+    const channel = await client.channels.fetch('123456789012345678');
+    if (channel?.isSendable()) await channel.send('Good morning!');
+  });
+```
+
+You can also use `.setEvery('10m')` and `.setWeekly('Monday', '09:00')`.
+
+A **timer** happens once, later. It is saved, so it still works if the bot restarts in between:
+
+```js
+// src/tasks/reminder.js
+import { createTimer } from 'scaffoldjs';
+
+export default createTimer('reminder')
+  .addParam('userId')
+  .addParam('text')
+  .setExecute(async (client, { userId, text }) => {
+    const user = await client.users.fetch(userId);
+    await user.send(`Don't forget: ${text}`);
+  });
+```
+
+Start it from a command with `reminder.start('10m', { userId: interaction.user.id, text })`. That gives you an ID for `reminder.cancel(id)`.
+
+### 15. Beautiful messages
+
+```js
+// src/commands/profile.js
+import { box, createCommand, layout, line, linkButton, section } from 'scaffoldjs';
+
+export default createCommand('profile')
+  .setDescription('Shows your profile')
+  .setExecute(async (interaction) => {
+    const { user } = interaction;
+    await interaction.reply(layout(
+      box({ color: 'Blurple' },
+        section(`# ${user.username}\nWelcome to your profile.`, user.displayAvatarURL()),
+        line(),
+        section('Want to know more?', linkButton('Read the docs', 'https://discord.js.org')),
+      ),
+    ));
+  });
+```
+
+Stack `box`, `section`, `line`, `gallery`, `file` and `row(button)`. Plain text works too, with markdown. `privateLayout` shows it to only the user. These messages can't also have `content` or `embeds`. Discord calls this Components V2.
+
+### 16. A help command
+
+```js
+// src/commands/help.js
+import { createHelpCommand } from 'scaffoldjs';
+
+export default createHelpCommand();
+```
+
+That's all. It finds your commands by itself, and people only see what they can use. The headings are your folder names, so `commands/fun/joke.js` goes under "Fun". Or choose one with `.setCategory('Games')`.
+
+### 17. Commands outside servers
+
+```js
+// src/commands/whoami.js
+import { createCommand } from 'scaffoldjs';
+
+export default createCommand('whoami')
+  .setDescription('Tells you who you are')
+  .setAllowDMs()
+  .setExecute(async (interaction) => {
+    await interaction.reply(`You are ${interaction.user.username}.`);
+  });
+```
+
+There is no server in a DM, so `interaction.guild` and `interaction.member` can be `null`. Buttons, menus and forms have `.setAllowDMs()` too. With `.setUserInstall()`, people can add the bot to their own account and use the command everywhere. Turn on "User Install" in the developer portal for that.
+
+### 18. Other languages
+
+```js
+// src/commands/greeting.js
+import { createCommand, createTranslator } from 'scaffoldjs';
+
+const t = createTranslator({
+  en: { hi: 'Hello {name}!' },
+  nl: { hi: 'Hallo {name}!' },
+});
+
+export default createCommand('greeting')
+  .setDescription('Greets you')
+  .setTranslations({ nl: { name: 'begroeting', description: 'Begroet je' } })
+  .setExecute(async (interaction) => {
+    await interaction.reply(t(interaction, 'hi', { name: interaction.user.username }));
+  });
+```
+
+Everyone sees their own language. If it's missing, they see the first one.
+
+### 19. Voice
+
+Run `npx scaffoldjs add voice`, and add the `GuildVoiceStates` intent.
+
+```js
+// src/commands/airhorn.js
+import { createCommand } from 'scaffoldjs';
+import { joinVoice } from 'scaffoldjs/voice';
+
+export default createCommand('airhorn')
+  .setDescription('Makes a lot of noise')
+  .setExecute(async (interaction) => {
+    await interaction.deferReply();
+    const player = await joinVoice(interaction.member);
+    player.play({ title: 'Airhorn', source: 'sounds/airhorn.mp3' });
+    await interaction.editReply('Cover your ears!');
+  });
+```
+
+If something is already playing, it goes in the queue. In other commands, `getVoice(interaction.guildId)` gives you the player: `skip()`, `pause()`, `resume()`, `stop()`, `leave()`, `current` and `queue`. A source is your own file, or a direct link to a sound file or radio stream. Don't let users type any link they like, because your bot would open it.
+
+### 20. The whole bot
+
+```js
+// src/index.js
+import { createBot, log } from 'scaffoldjs';
+
+createBot({
+  intents: ['GuildMembers'],
+  prefix: '!',
+  status: 'online',
+  activity: ['Need help? /help', { type: 'Watching', name: 'over your server' }],
+
+  // Runs before everything. Return false to stop it.
+  before: (used, info) => info.name !== '/broken',
+  // Runs after everything.
+  after: (used, info) => log.info(`${info.name} took ${info.ms} ms`),
+  // Runs when your code has an error.
+  onError: (error, where) => log.warn(`Something broke in ${where}`),
+}).start();
+```
+
+Everything is optional. Is your bot in over 2,000 servers? Then make `src/shards.js` with `createShards('src/index.js').start()` and run that instead.
+
+### 21. ER:LC
 
 An optional add-on for Emergency Response: Liberty County servers, made with [erlc.js](https://erlcjs.xyz).
 
@@ -308,7 +536,7 @@ export default createErlcEvent('playerJoin')
 | --- | --- |
 | `npx scaffoldjs create my-bot` | Makes a new bot. Start empty, or with moderation, tickets or community examples |
 | `npx scaffoldjs add` | Asks what to add |
-| `npx scaffoldjs add button confirm` | Adds a `command`, `prefix`, `button`, `select`, `modal`, `event`, `user-menu`, `message-menu` or `erlc` |
+| `npx scaffoldjs add button confirm` | Adds a `command`, `subcommand`, `prefix`, `button`, `select`, `modal`, `event`, `task`, `timer`, `help`, `user-menu`, `message-menu`, `erlc` or `voice` |
 | `npx scaffoldjs doctor` | Finds out why your bot doesn't work |
 
 ## Good to know
@@ -319,7 +547,6 @@ export default createErlcEvent('playerJoin')
 - **Bigger bots** can use `src/features/tickets/...` to keep everything about one feature together.
 - **`@everyone`** is never pinged by accident. To allow it, pass `allowedMentions` with that message.
 - **Your own add-on** is an object with a `name` and a `start(client)` function: `createBot({ modules: [myAddOn] })`.
-- Cooldowns are forgotten when the bot restarts.
 
 ## Working on scaffolDJS itself
 

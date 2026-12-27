@@ -1,5 +1,5 @@
-import { createModal } from 'scaffoldjs';
-import { getErlcPlayer } from 'scaffoldjs/erlc';
+import { createModal } from '@ishaaq/scaffoldjs';
+import { getErlcPlayer } from '@ishaaq/scaffoldjs/erlc';
 
 export default createModal('erlc_ban')
   .setTitle('Ban a player')

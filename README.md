@@ -5,7 +5,7 @@
 Make Discord bots with [discord.js](https://discord.js.org), one small file at a time.
 
 ```bash
-npx scaffoldjs create my-bot
+npx @ishaaq/scaffoldjs create my-bot
 cd my-bot
 npm run dev
 ```
@@ -44,7 +44,7 @@ You need [Node.js](https://nodejs.org) 22.13 or newer. The first command asks a 
 
 ```js
 // src/commands/hello.js
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 
 export default createCommand('hello')
   .setDescription('Says hello')
@@ -61,7 +61,7 @@ Discord wants an answer within 3 seconds. If your code needs longer, call `await
 
 ```js
 // src/commands/roll.js
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 
 export default createCommand('roll')
   .setDescription('Rolls a dice')
@@ -90,7 +90,7 @@ Use `choices: ['Red', 'Blue']` for a fixed list, or `{ name: 'Red', value: '#ff0
 
 ```js
 // src/commands/fruit.js
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 
 const fruits = ['Apple', 'Banana', 'Cherry'];
 
@@ -128,7 +128,7 @@ Throw a `UserError` to tell the user what they did wrong. Only they see it.
 
 ```js
 // src/commands/slap.js
-import { createCommand, UserError } from 'scaffoldjs';
+import { createCommand, UserError } from '@ishaaq/scaffoldjs';
 
 export default createCommand('slap')
   .setDescription('Slaps someone')
@@ -145,7 +145,7 @@ Any other error is printed in your console, often with how to fix it, and the us
 
 ```js
 // src/events/guildMemberAdd.js
-import { createEvent } from 'scaffoldjs';
+import { createEvent } from '@ishaaq/scaffoldjs';
 
 export default createEvent('guildMemberAdd')
   .setExecute(async (member) => {
@@ -157,7 +157,7 @@ Discord only tells you about things you ask for, called intents. You list them i
 
 ```js
 // src/index.js
-import { createBot } from 'scaffoldjs';
+import { createBot } from '@ishaaq/scaffoldjs';
 
 createBot({ intents: ['GuildMembers'] }).start();
 ```
@@ -170,7 +170,7 @@ A button gets its own file. It can remember things with `addParam`:
 
 ```js
 // src/components/greet.js
-import { createButton } from 'scaffoldjs';
+import { createButton } from '@ishaaq/scaffoldjs';
 
 export default createButton('greet')
   .setLabel('Say hi')
@@ -185,7 +185,7 @@ Make one with `create` and put it in a `row`:
 
 ```js
 // src/commands/greet.js
-import { createCommand, row } from 'scaffoldjs';
+import { createCommand, row } from '@ishaaq/scaffoldjs';
 import greet from '../components/greet.js';
 
 export default createCommand('greet')
@@ -210,7 +210,7 @@ Every button has a custom ID that Discord sends back when it is clicked. We writ
 
 ```js
 // src/components/colour.js
-import { createSelect } from 'scaffoldjs';
+import { createSelect } from '@ishaaq/scaffoldjs';
 
 export default createSelect('colour')
   .setPlaceholder('Pick a colour')
@@ -226,7 +226,7 @@ Send it just like a button: `components: [row(colour.create())]`. To let people 
 
 ```js
 // src/components/report.js
-import { createModal } from 'scaffoldjs';
+import { createModal } from '@ishaaq/scaffoldjs';
 
 export default createModal('report')
   .setTitle('Report a problem')
@@ -244,7 +244,7 @@ Open it with `await interaction.showModal(report.create())`, as the first thing 
 
 ```js
 // src/commands/coin.js
-import { createCommand, createSubcommand } from 'scaffoldjs';
+import { createCommand, createSubcommand } from '@ishaaq/scaffoldjs';
 
 const flip = createSubcommand('flip')
   .setDescription('Flips a coin')
@@ -268,7 +268,7 @@ Commands people type as a message, like `!say hello`. Turn them on with `createB
 
 ```js
 // src/commands/prefix/say.js
-import { createPrefixCommand } from 'scaffoldjs';
+import { createPrefixCommand } from '@ishaaq/scaffoldjs';
 
 export default createPrefixCommand('say')
   .addAliases('repeat')
@@ -284,7 +284,7 @@ export default createPrefixCommand('say')
 
 ```js
 // src/commands/avatar.js
-import { createUserContextMenu } from 'scaffoldjs';
+import { createUserContextMenu } from '@ishaaq/scaffoldjs';
 
 export default createUserContextMenu('Show avatar')
   .setExecute(async (interaction, user) => {
@@ -300,7 +300,7 @@ Variables are forgotten when the bot restarts. A store isn't.
 
 ```js
 // src/commands/cookie.js
-import { createCommand, createStore } from 'scaffoldjs';
+import { createCommand, createStore } from '@ishaaq/scaffoldjs';
 
 const cookies = createStore('cookies', 0);
 
@@ -330,7 +330,7 @@ To keep servers apart, use both IDs: `` `${interaction.guildId}:${user.id}` ``. 
 
 ```js
 // src/commands/reset.js
-import { confirm, createCommand, createStore } from 'scaffoldjs';
+import { confirm, createCommand, createStore } from '@ishaaq/scaffoldjs';
 
 const cookies = createStore('cookies', 0);
 
@@ -345,7 +345,7 @@ export default createCommand('reset')
 
 ```js
 // src/commands/alphabet.js
-import { chunk, createCommand, paginate } from 'scaffoldjs';
+import { chunk, createCommand, paginate } from '@ishaaq/scaffoldjs';
 
 export default createCommand('alphabet')
   .setDescription('Shows the alphabet')
@@ -364,7 +364,7 @@ A **task** repeats:
 
 ```js
 // src/tasks/morning.js
-import { createTask } from 'scaffoldjs';
+import { createTask } from '@ishaaq/scaffoldjs';
 
 export default createTask('morning')
   .setDaily('09:00', 'Europe/London')
@@ -380,7 +380,7 @@ A **timer** happens once, later. It is saved, so it still works if the bot resta
 
 ```js
 // src/tasks/reminder.js
-import { createTimer } from 'scaffoldjs';
+import { createTimer } from '@ishaaq/scaffoldjs';
 
 export default createTimer('reminder')
   .addParam('userId')
@@ -397,7 +397,7 @@ Start it from a command with `reminder.start('10m', { userId: interaction.user.i
 
 ```js
 // src/commands/profile.js
-import { box, createCommand, layout, line, linkButton, section } from 'scaffoldjs';
+import { box, createCommand, layout, line, linkButton, section } from '@ishaaq/scaffoldjs';
 
 export default createCommand('profile')
   .setDescription('Shows your profile')
@@ -419,7 +419,7 @@ Stack `box`, `section`, `line`, `gallery`, `file` and `row(button)`. Plain text 
 
 ```js
 // src/commands/help.js
-import { createHelpCommand } from 'scaffoldjs';
+import { createHelpCommand } from '@ishaaq/scaffoldjs';
 
 export default createHelpCommand();
 ```
@@ -430,7 +430,7 @@ That's all. It finds your commands by itself, and people only see what they can 
 
 ```js
 // src/commands/whoami.js
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 
 export default createCommand('whoami')
   .setDescription('Tells you who you are')
@@ -446,7 +446,7 @@ There is no server in a DM, so `interaction.guild` and `interaction.member` can 
 
 ```js
 // src/commands/greeting.js
-import { createCommand, createTranslator } from 'scaffoldjs';
+import { createCommand, createTranslator } from '@ishaaq/scaffoldjs';
 
 const t = createTranslator({
   en: { hi: 'Hello {name}!' },
@@ -469,8 +469,8 @@ Run `npx scaffoldjs add voice`, and add the `GuildVoiceStates` intent.
 
 ```js
 // src/commands/airhorn.js
-import { createCommand } from 'scaffoldjs';
-import { joinVoice } from 'scaffoldjs/voice';
+import { createCommand } from '@ishaaq/scaffoldjs';
+import { joinVoice } from '@ishaaq/scaffoldjs/voice';
 
 export default createCommand('airhorn')
   .setDescription('Makes a lot of noise')
@@ -488,7 +488,7 @@ If something is already playing, it goes in the queue. In other commands, `getVo
 
 ```js
 // src/index.js
-import { createBot, log } from 'scaffoldjs';
+import { createBot, log } from '@ishaaq/scaffoldjs';
 
 createBot({
   intents: ['GuildMembers'],
@@ -519,7 +519,7 @@ It adds commands to see, kick, ban and message players, and can set up automatic
 
 ```js
 // src/events/erlc/playerJoin.js
-import { createErlcEvent, sendErlcLog } from 'scaffoldjs/erlc';
+import { createErlcEvent, sendErlcLog } from '@ishaaq/scaffoldjs/erlc';
 
 export default createErlcEvent('playerJoin')
   .setExecute(async (player) => {
@@ -534,7 +534,7 @@ export default createErlcEvent('playerJoin')
 
 | Command | What it does |
 | --- | --- |
-| `npx scaffoldjs create my-bot` | Makes a new bot. Start empty, or with moderation, tickets or community examples |
+| `npx @ishaaq/scaffoldjs create my-bot` | Makes a new bot. Start empty, or with moderation, tickets or community examples |
 | `npx scaffoldjs add` | Asks what to add |
 | `npx scaffoldjs add button confirm` | Adds a `command`, `subcommand`, `prefix`, `button`, `select`, `modal`, `event`, `task`, `timer`, `help`, `user-menu`, `message-menu`, `erlc` or `voice` |
 | `npx scaffoldjs doctor` | Finds out why your bot doesn't work |

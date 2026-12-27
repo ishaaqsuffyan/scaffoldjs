@@ -30,7 +30,7 @@ export async function add(kindGiven: string | undefined, nameGiven: string | und
 
   if (kind === 'voice') {
     addVoicePackages(project.root);
-    log.success("Added what voice needs, and a sounds folder. Now you can use: import { joinVoice } from 'scaffoldjs/voice'");
+    log.success("Added what voice needs, and a sounds folder. Now you can use: import { joinVoice } from '@ishaaq/scaffoldjs/voice'");
     log.info(`Add 'GuildVoiceStates' to intents in src/index.${project.lang}, then run: ${packageManager()} install`);
     return;
   }

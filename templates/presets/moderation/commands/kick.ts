@@ -1,5 +1,5 @@
 import { MessageFlags } from 'discord.js';
-import { createCommand, UserError } from 'scaffoldjs';
+import { createCommand, UserError } from '@ishaaq/scaffoldjs';
 
 export default createCommand('kick')
   .setDescription('Kick a member from the server')

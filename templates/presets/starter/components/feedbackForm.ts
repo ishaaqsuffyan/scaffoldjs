@@ -1,5 +1,5 @@
 import { MessageFlags } from 'discord.js';
-import { createModal, log } from 'scaffoldjs';
+import { createModal, log } from '@ishaaq/scaffoldjs';
 
 export default createModal('feedback')
   .setTitle('Feedback')

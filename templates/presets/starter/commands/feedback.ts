@@ -1,4 +1,4 @@
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 import feedbackForm from '../components/feedbackForm.js';
 
 export default createCommand('feedback')

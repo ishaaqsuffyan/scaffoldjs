@@ -1,5 +1,5 @@
 import { MessageFlags, PermissionsBitField } from 'discord.js';
-import { createSelect, row, UserError } from 'scaffoldjs';
+import { createSelect, row, UserError } from '@ishaaq/scaffoldjs';
 
 // Nobody should be able to give themselves any of these.
 const STAFF_PERMISSIONS = new PermissionsBitField([

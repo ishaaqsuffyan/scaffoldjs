@@ -1,4 +1,4 @@
-import { createErlcEvent, sendErlcLog } from 'scaffoldjs/erlc';
+import { createErlcEvent, sendErlcLog } from '@ishaaq/scaffoldjs/erlc';
 
 export default createErlcEvent('emergencyCallAdd')
   .setExecute(async (call) => {

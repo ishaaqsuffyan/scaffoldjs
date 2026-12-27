@@ -25,7 +25,7 @@ export function snippet(kind: Kind, name: string): string {
   const dashed = quote(words(name).join('-'));
   const snake = quote(words(name).join('_'));
   switch (kind) {
-    case 'command': return `import { createCommand } from 'scaffoldjs';
+    case 'command': return `import { createCommand } from '@ishaaq/scaffoldjs';
 
 export default createCommand(${dashed})
   .setDescription('Says hello to someone')
@@ -34,7 +34,7 @@ export default createCommand(${dashed})
     await interaction.reply(\`Hello \${user}!\`);
   });
 `;
-    case 'prefix': return `import { createPrefixCommand } from 'scaffoldjs';
+    case 'prefix': return `import { createPrefixCommand } from '@ishaaq/scaffoldjs';
 
 export default createPrefixCommand(${dashed})
   .setDescription('Repeats what you say')
@@ -43,7 +43,7 @@ export default createPrefixCommand(${dashed})
     await message.reply(text);
   });
 `;
-    case 'button': return `import { createButton } from 'scaffoldjs';
+    case 'button': return `import { createButton } from '@ishaaq/scaffoldjs';
 
 // Send it from a command:
 //   await interaction.reply({ content: 'Click me', components: [row(button.create())] });
@@ -54,7 +54,7 @@ export default createButton(${snake})
     await interaction.reply('You clicked the button!');
   });
 `;
-    case 'select': return `import { createSelect } from 'scaffoldjs';
+    case 'select': return `import { createSelect } from '@ishaaq/scaffoldjs';
 
 // Send it from a command:
 //   await interaction.reply({ content: 'Pick one', components: [row(menu.create())] });
@@ -65,7 +65,7 @@ export default createSelect(${snake})
     await interaction.reply(\`You picked \${values.join(', ')}\`);
   });
 `;
-    case 'modal': return `import { createModal } from 'scaffoldjs';
+    case 'modal': return `import { createModal } from '@ishaaq/scaffoldjs';
 
 // Open it from a command or button:
 //   await interaction.showModal(form.create());
@@ -77,7 +77,7 @@ export default createModal(${snake})
     await interaction.reply(\`Thanks \${name}! \${about}\`);
   });
 `;
-    case 'subcommand': return `import { createSubcommand } from 'scaffoldjs';
+    case 'subcommand': return `import { createSubcommand } from '@ishaaq/scaffoldjs';
 
 // Add it to a command: import it there, and use .addSubcommand(...)
 export default createSubcommand(${dashed})
@@ -86,7 +86,7 @@ export default createSubcommand(${dashed})
     await interaction.reply('Hello!');
   });
 `;
-    case 'task': return `import { createTask } from 'scaffoldjs';
+    case 'task': return `import { createTask } from '@ishaaq/scaffoldjs';
 
 // Other options: .setDaily('09:00', 'Europe/London') and .setWeekly('Monday', '09:00')
 export default createTask(${dashed})
@@ -95,7 +95,7 @@ export default createTask(${dashed})
     console.log(\`I am in \${client.guilds.cache.size} servers.\`);
   });
 `;
-    case 'timer': return `import { createTimer } from 'scaffoldjs';
+    case 'timer': return `import { createTimer } from '@ishaaq/scaffoldjs';
 
 // Start it from a command:
 //   timer.start('10m', { userId: interaction.user.id });
@@ -106,26 +106,26 @@ export default createTimer(${dashed})
     await user.send('Time is up!');
   });
 `;
-    case 'help': return `import { createHelpCommand } from 'scaffoldjs';
+    case 'help': return `import { createHelpCommand } from '@ishaaq/scaffoldjs';
 
 // Finds your commands by itself. People only see what they can use.
 export default createHelpCommand({ name: ${dashed} });
 `;
-    case 'event': return `import { createEvent } from 'scaffoldjs';
+    case 'event': return `import { createEvent } from '@ishaaq/scaffoldjs';
 
 export default createEvent(${quote(name)})
   .setExecute(async (${EVENT_ARGS[name] ?? '...args'}) => {
     console.log(${quote(`${name} happened`)});
   });
 `;
-    case 'user-menu': return `import { createUserContextMenu } from 'scaffoldjs';
+    case 'user-menu': return `import { createUserContextMenu } from '@ishaaq/scaffoldjs';
 
 export default createUserContextMenu(${quote(title(name))})
   .setExecute(async (interaction, user) => {
     await interaction.reply(\`You picked \${user}\`);
   });
 `;
-    case 'message-menu': return `import { createMessageContextMenu } from 'scaffoldjs';
+    case 'message-menu': return `import { createMessageContextMenu } from '@ishaaq/scaffoldjs';
 
 export default createMessageContextMenu(${quote(title(name))})
   .setExecute(async (interaction, message) => {

@@ -1,4 +1,4 @@
-import { createEvent } from 'scaffoldjs';
+import { createEvent } from '@ishaaq/scaffoldjs';
 
 // Needs createBot({ intents: ['GuildMembers'] }), also switched on in the Developer Portal.
 export default createEvent('guildMemberRemove').setExecute(async (member) => {

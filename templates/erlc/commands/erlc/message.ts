@@ -1,5 +1,5 @@
-import { createCommand } from 'scaffoldjs';
-import { getErlcServer } from 'scaffoldjs/erlc';
+import { createCommand } from '@ishaaq/scaffoldjs';
+import { getErlcServer } from '@ishaaq/scaffoldjs/erlc';
 
 export default createCommand('erlc-message')
   .setDescription('Shows a message to everyone in the ER:LC server')

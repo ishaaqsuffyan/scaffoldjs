@@ -1,5 +1,5 @@
 import { EmbedBuilder, time } from 'discord.js';
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 
 export default createCommand('userinfo')
   .setDescription('Show information about a user')

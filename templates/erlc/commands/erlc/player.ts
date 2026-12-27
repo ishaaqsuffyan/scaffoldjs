@@ -1,6 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
-import { createCommand } from 'scaffoldjs';
-import { getErlcPlayer, suggestErlcPlayers } from 'scaffoldjs/erlc';
+import { createCommand } from '@ishaaq/scaffoldjs';
+import { getErlcPlayer, suggestErlcPlayers } from '@ishaaq/scaffoldjs/erlc';
 
 export default createCommand('erlc-player')
   .setDescription('Shows details about a player in the ER:LC server')

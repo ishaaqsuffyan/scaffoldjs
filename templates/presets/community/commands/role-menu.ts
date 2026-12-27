@@ -1,5 +1,5 @@
 import { MessageFlags } from 'discord.js';
-import { createCommand, row } from 'scaffoldjs';
+import { createCommand, row } from '@ishaaq/scaffoldjs';
 import { roleMenuSetup } from '../components/roleMenu.js';
 
 export default createCommand('role-menu')

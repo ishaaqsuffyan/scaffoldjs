@@ -16,7 +16,7 @@ export const ownPackage = JSON.parse(readFileSync(join(packageRoot, 'package.jso
 export function findProject(from = process.cwd()): Project {
   for (let dir = from; ; dir = dirname(dir)) {
     const file = join(dir, 'package.json');
-    if (existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).dependencies?.scaffoldjs) {
+    if (existsSync(file) && JSON.parse(readFileSync(file, 'utf8')).dependencies?.['@ishaaq/scaffoldjs']) {
       return { root: dir, lang: existsSync(join(dir, 'tsconfig.json')) ? 'ts' : 'js' };
     }
     if (dirname(dir) === dir) throw new CliError("You're not in a scaffoldjs bot. Go to your bot's folder first: cd my-bot");

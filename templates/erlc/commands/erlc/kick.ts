@@ -1,5 +1,5 @@
-import { createCommand } from 'scaffoldjs';
-import { getErlcPlayer, suggestErlcPlayers } from 'scaffoldjs/erlc';
+import { createCommand } from '@ishaaq/scaffoldjs';
+import { getErlcPlayer, suggestErlcPlayers } from '@ishaaq/scaffoldjs/erlc';
 
 export default createCommand('erlc-kick')
   .setDescription('Kicks a player from the ER:LC server')

@@ -1,5 +1,5 @@
 import { MessageFlags } from 'discord.js';
-import { createCommand, parseDuration, UserError } from 'scaffoldjs';
+import { createCommand, parseDuration, UserError } from '@ishaaq/scaffoldjs';
 
 const MAX_TIMEOUT = 28 * 24 * 60 * 60 * 1000; // Discord allows 28 days
 

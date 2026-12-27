@@ -25,7 +25,7 @@ export async function doctor(): Promise<void> {
   const index = join(root, 'src', `index.${lang}`);
   const code = existsSync(index) ? readFileSync(index, 'utf8') : '';
 
-  const installed = join(root, 'node_modules', 'scaffoldjs', 'dist', 'cli', 'checkFiles.js');
+  const installed = join(root, 'node_modules', '@ishaaq', 'scaffoldjs', 'dist', 'cli', 'checkFiles.js');
   if (!existsSync(installed) || !existsSync(join(root, 'node_modules', 'discord.js'))) {
     bad(`Packages are missing. Run: ${packageManager()} install`);
   } else {

@@ -1,5 +1,5 @@
 import { ChannelType } from 'discord.js';
-import { createButton, UserError } from 'scaffoldjs';
+import { createButton, UserError } from '@ishaaq/scaffoldjs';
 import ticketForm from './ticketForm.js';
 
 export default createButton('open-ticket')

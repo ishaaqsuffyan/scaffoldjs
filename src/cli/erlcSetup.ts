@@ -157,7 +157,7 @@ function askQuestion(preset: string, q: Question): Promise<string> {
 export function erlcFile(presets: ErlcAnswers['presets']): string {
   const used = presets.map(({ id, answers }) => ({ preset: PRESETS.find((p) => p.id === id)!, answers }));
   if (!used.length) {
-    return `import { erlc } from 'scaffoldjs/erlc';
+    return `import { erlc } from '@ishaaq/scaffoldjs/erlc';
 
 // Connects to your ER:LC server. The key comes from ERLC_SERVER_KEY in .env.
 // Want automatic rules? See https://erlcjs.xyz/docs/guides/presets/
@@ -168,7 +168,7 @@ export default erlc();
   const lines = used.map(({ preset, answers }) => `    // ${preset.label}: ${preset.hint}\n    ${preset.code(answers)}`);
   const needsEvents = lines.some((line) => line.includes('ERLCEvents'));
   return `${needsEvents ? "import { ERLCEvents } from '@erlcjs/core';\n" : ''}import { ${imports.join(', ')} } from '@erlcjs/presets';
-import { erlc } from 'scaffoldjs/erlc';
+import { erlc } from '@ishaaq/scaffoldjs/erlc';
 
 // Connects to your ER:LC server. The key comes from ERLC_SERVER_KEY in .env.
 export default erlc({

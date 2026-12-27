@@ -1,6 +1,6 @@
 import { setTimeout } from 'node:timers/promises';
 import { ChannelType } from 'discord.js';
-import { createButton, UserError } from 'scaffoldjs';
+import { createButton, UserError } from '@ishaaq/scaffoldjs';
 
 export default createButton('close-ticket')
   .setLabel('Close ticket')

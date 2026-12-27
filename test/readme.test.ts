@@ -18,7 +18,7 @@ it('README examples work', async () => {
   }
   writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({
     extends: '../../tsconfig.json',
-    compilerOptions: { allowJs: true, checkJs: true, declaration: false, paths: { scaffoldjs: ['../../src/index.ts'], 'scaffoldjs/erlc': ['../../src/erlc/index.ts'], 'scaffoldjs/voice': ['../../src/voice/index.ts'] } },
+    compilerOptions: { allowJs: true, checkJs: true, declaration: false, paths: { '@ishaaq/scaffoldjs': ['../../src/index.ts'], '@ishaaq/scaffoldjs/erlc': ['../../src/erlc/index.ts'], '@ishaaq/scaffoldjs/voice': ['../../src/voice/index.ts'] } },
     include: ['src'],
     exclude: [],
   }));
@@ -28,7 +28,7 @@ it('README examples work', async () => {
   // Load them against the source instead of the built package.
   for (const [, file, code] of examples) {
     const depth = '../'.repeat(file!.split('/').length + 1);
-    writeFileSync(join(dir, file!), code!.replace("'scaffoldjs/voice'", `'${depth}src/voice/index.js'`).replace("'scaffoldjs/erlc'", `'${depth}src/erlc/index.js'`).replace("'scaffoldjs'", `'${depth}src/index.js'`));
+    writeFileSync(join(dir, file!), code!.replace("'@ishaaq/scaffoldjs/voice'", `'${depth}src/voice/index.js'`).replace("'@ishaaq/scaffoldjs/erlc'", `'${depth}src/erlc/index.js'`).replace("'@ishaaq/scaffoldjs'", `'${depth}src/index.js'`));
   }
   const found = await loadFolder(join(dir, 'src'));
   expect([...found.commands.keys()].sort()).toEqual(['airhorn', 'alphabet', 'coin', 'cookie', 'fruit', 'greet', 'greeting', 'hello', 'help', 'profile', 'reset', 'roll', 'slap', 'whoami']);

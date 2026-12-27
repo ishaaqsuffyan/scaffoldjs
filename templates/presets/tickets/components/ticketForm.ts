@@ -1,5 +1,5 @@
 import { ChannelType, EmbedBuilder, MessageFlags, PermissionFlagsBits } from 'discord.js';
-import { createModal, row, UserError } from 'scaffoldjs';
+import { createModal, row, UserError } from '@ishaaq/scaffoldjs';
 import closeTicket from './closeTicket.js';
 
 // People whose ticket is being made right now, so a double submit can't make two.

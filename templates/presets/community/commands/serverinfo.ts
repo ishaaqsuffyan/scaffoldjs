@@ -1,5 +1,5 @@
 import { EmbedBuilder, time } from 'discord.js';
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 
 export default createCommand('serverinfo')
   .setDescription('Show information about this server')

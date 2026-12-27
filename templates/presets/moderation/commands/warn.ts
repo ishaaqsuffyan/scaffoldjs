@@ -1,5 +1,5 @@
 import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from 'discord.js';
-import { createCommand, UserError } from 'scaffoldjs';
+import { createCommand, UserError } from '@ishaaq/scaffoldjs';
 
 export default createCommand('warn')
   .setDescription('Send a member a warning')

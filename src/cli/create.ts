@@ -45,7 +45,7 @@ export async function create(folder: string | undefined, flags: CreateFlags): Pr
 
   let plan: Plan;
   if (flags.yes) {
-    if (!folder) throw new CliError('With --yes, also give a name: scaffoldjs create my-bot --yes');
+    if (!folder) throw new CliError('With --yes, also give a name: npx @ishaaq/scaffoldjs create my-bot --yes');
     const problem = checkFolder(folder);
     if (problem) throw new CliError(problem);
     plan = {
@@ -59,7 +59,7 @@ export async function create(folder: string | undefined, flags: CreateFlags): Pr
       install: flags.install,
     };
   } else {
-    if (!process.stdin.isTTY) throw new CliError('This terminal can\'t show questions. Use: scaffoldjs create my-bot --yes');
+    if (!process.stdin.isTTY) throw new CliError('This terminal can\'t show questions. Use: npx @ishaaq/scaffoldjs create my-bot --yes');
     intro(`${pc.bgCyan(pc.black(' scaffolDJS '))} ${pc.dim("Let's make a Discord bot")}`);
     plan = await askEverything(folder, flags);
   }
@@ -218,13 +218,13 @@ function packageJson(name: string, lang: Lang): object {
     return {
       ...base,
       scripts: { dev: 'node --watch-path=src src/index.js', start: 'node src/index.js', doctor: 'scaffoldjs doctor' },
-      dependencies: { 'discord.js': '^14.28.1', scaffoldjs },
+      dependencies: { 'discord.js': '^14.28.1', '@ishaaq/scaffoldjs': scaffoldjs },
     };
   }
   return {
     ...base,
     scripts: { dev: 'tsx watch --include "src/**/*" src/index.ts', start: 'tsx src/index.ts', typecheck: 'tsc', doctor: 'scaffoldjs doctor' },
-    dependencies: { 'discord.js': '^14.28.1', scaffoldjs, tsx: '^4.23.0' },
+    dependencies: { 'discord.js': '^14.28.1', '@ishaaq/scaffoldjs': scaffoldjs, tsx: '^4.23.0' },
     devDependencies: { '@types/node': '^22.10.0', typescript: '^7.1.2' },
   };
 }
@@ -266,7 +266,7 @@ export function indexFile(prefix: string, intents: readonly string[]): string {
     `  // What the bot hears about. Some must also be turned on in the developer portal.\n  intents: [${intents.map(quote).join(', ')}],`,
     ...(prefix ? [`  // For commands typed as a message, like ${prefix}ping.\n  prefix: ${quote(prefix)},`] : []),
   ];
-  return `import { createBot } from 'scaffoldjs';
+  return `import { createBot } from '@ishaaq/scaffoldjs';
 
 // Loads everything in the commands, components and events folders, then goes online.
 createBot({
@@ -277,7 +277,7 @@ ${options.join('\n')}
 
 const readme = (name: string, lang: Lang) => `# ${name}
 
-A Discord bot made with [scaffolDJS](https://www.npmjs.com/package/scaffoldjs) and [discord.js](https://discord.js.org).
+A Discord bot made with [scaffolDJS](https://www.npmjs.com/package/@ishaaq/scaffoldjs) and [discord.js](https://discord.js.org).
 
 1. Put your bot token in \`.env\`.
 2. Run \`npm run dev\`. The bot restarts when you save a file.

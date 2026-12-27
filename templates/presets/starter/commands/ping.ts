@@ -1,4 +1,4 @@
-import { createCommand } from 'scaffoldjs';
+import { createCommand } from '@ishaaq/scaffoldjs';
 
 export default createCommand('ping')
   .setDescription('Check that the bot is awake')

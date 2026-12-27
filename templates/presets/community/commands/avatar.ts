@@ -1,5 +1,5 @@
 import { EmbedBuilder, MessageFlags } from 'discord.js';
-import { createUserContextMenu } from 'scaffoldjs';
+import { createUserContextMenu } from '@ishaaq/scaffoldjs';
 
 // Right click a user, then pick Apps > Avatar.
 export default createUserContextMenu('Avatar').setExecute(async (interaction, user) => {

@@ -1,5 +1,5 @@
 import { MessageFlags } from 'discord.js';
-import { createCommand, row, UserError } from 'scaffoldjs';
+import { createCommand, row, UserError } from '@ishaaq/scaffoldjs';
 import confirmBan from '../components/confirmBan.js';
 
 export default createCommand('ban')

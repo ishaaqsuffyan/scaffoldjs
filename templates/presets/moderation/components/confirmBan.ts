@@ -1,4 +1,4 @@
-import { createButton, UserError } from 'scaffoldjs';
+import { createButton, UserError } from '@ishaaq/scaffoldjs';
 
 export default createButton('confirm-ban')
   .setLabel('Ban')

@@ -20,18 +20,18 @@ describe('scaffoldjs add erlc', () => {
 
   it.each([
     ['a fresh bot', indexFile('!', []), /createBot\(\{\n  modules: \[erlc\],\n/],
-    ['an empty list', "import { createBot } from 'scaffoldjs';\ncreateBot({ modules: [] }).start();\n", /modules: \[erlc\] \}/],
-    ['another module', "import { createBot } from 'scaffoldjs';\ncreateBot({ modules: [other] }).start();\n", /modules: \[erlc, other\]/],
+    ['an empty list', "import { createBot } from '@ishaaq/scaffoldjs';\ncreateBot({ modules: [] }).start();\n", /modules: \[erlc\] \}/],
+    ['another module', "import { createBot } from '@ishaaq/scaffoldjs';\ncreateBot({ modules: [other] }).start();\n", /modules: \[erlc, other\]/],
   ])('edits index for %s', (_, code, expected) => {
     const [done, result] = after(code);
     expect(done).toBe(true);
     expect(result).toMatch(expected);
-    expect(result).toMatch(/from 'scaffoldjs';\nimport erlc from '.\/erlc.js';/);
+    expect(result).toMatch(/from '@ishaaq\/scaffoldjs';\nimport erlc from '.\/erlc.js';/);
     expect(after(result)[1]).toBe(result); // running it twice changes nothing
   });
 
   it('leaves code it does not understand alone', () => {
-    const code = "import { createBot } from 'scaffoldjs';\ncreateBot(options).start();\n";
+    const code = "import { createBot } from '@ishaaq/scaffoldjs';\ncreateBot(options).start();\n";
     expect(after(code)).toEqual([false, code]);
   });
 

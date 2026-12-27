@@ -1,5 +1,5 @@
 import { EmbedBuilder, MessageFlags } from 'discord.js';
-import { createCommand, row, UserError } from 'scaffoldjs';
+import { createCommand, row, UserError } from '@ishaaq/scaffoldjs';
 import openTicket from '../components/openTicket.js';
 
 export default createCommand('ticket-panel')

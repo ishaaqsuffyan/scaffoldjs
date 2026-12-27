@@ -3,9 +3,9 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "scaffoldjs": ["../src/index.ts"],
-      "scaffoldjs/erlc": ["../src/erlc/index.ts"],
-      "scaffoldjs/voice": ["../src/voice/index.ts"]
+      "@ishaaq/scaffoldjs": ["../src/index.ts"],
+      "@ishaaq/scaffoldjs/erlc": ["../src/erlc/index.ts"],
+      "@ishaaq/scaffoldjs/voice": ["../src/voice/index.ts"]
     }
   },
   "include": ["presets", "erlc", "erlc-map"]

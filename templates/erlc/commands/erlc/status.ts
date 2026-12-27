@@ -1,6 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
-import { createCommand } from 'scaffoldjs';
-import { getErlcServer } from 'scaffoldjs/erlc';
+import { createCommand } from '@ishaaq/scaffoldjs';
+import { getErlcServer } from '@ishaaq/scaffoldjs/erlc';
 
 export default createCommand('erlc-status')
   .setDescription('Shows how busy the ER:LC server is')

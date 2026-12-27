@@ -1,4 +1,4 @@
-import { createPrefixCommand } from 'scaffoldjs';
+import { createPrefixCommand } from '@ishaaq/scaffoldjs';
 
 // Typed as a normal message, like !ping. Turn it on with createBot({ prefix: '!' }).
 export default createPrefixCommand('ping')

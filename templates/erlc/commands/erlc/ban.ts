@@ -1,5 +1,5 @@
-import { createCommand } from 'scaffoldjs';
-import { getErlcPlayer, suggestErlcPlayers } from 'scaffoldjs/erlc';
+import { createCommand } from '@ishaaq/scaffoldjs';
+import { getErlcPlayer, suggestErlcPlayers } from '@ishaaq/scaffoldjs/erlc';
 import erlcBanForm from '../../components/erlcBanForm.js';
 
 export default createCommand('erlc-ban')

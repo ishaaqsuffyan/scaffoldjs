@@ -1,4 +1,4 @@
-import { createEvent, log } from 'scaffoldjs';
+import { createEvent, log } from '@ishaaq/scaffoldjs';
 
 export default createEvent('clientReady')
   .setOnce()

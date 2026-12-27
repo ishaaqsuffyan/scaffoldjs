@@ -15,7 +15,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "scaffoldjs": "./dist/cli/index.js"
+    "scaffoldjs": "dist/cli/index.js"
   },
   "exports": {
     ".": {
@@ -34,7 +34,8 @@
   },
   "files": [
     "dist",
-    "templates"
+    "templates",
+    "!templates/tsconfig.json"
   ],
   "engines": {
     "node": ">=22.13.0"
@@ -43,7 +44,8 @@
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit && tsc -p templates/tsconfig.json",
     "test": "vitest run",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test"
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
@@ -75,5 +77,16 @@
     "tsx": "^4.23.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ishaaqsuffyan/scaffoldjs.git"
+  },
+  "homepage": "https://github.com/ishaaqsuffyan/scaffoldjs#readme",
+  "bugs": {
+    "url": "https://github.com/ishaaqsuffyan/scaffoldjs/issues"
   }
 }
